@@ -35,6 +35,7 @@ The exit code is 0 if there are no errors, 1 if there are, and 2 if a file can't
 | `disconnected-node` | warning | A node that isn't connected to anything |
 | `hardcoded-secret` | error | A password, key or token typed into a node |
 | `duplicate-node-name` | error | Two or more nodes with the same name |
+| `missing-target` | error | A connection to a node that doesn't exist |
 
 More are planned in the [roadmap](ROADMAP.md).
 

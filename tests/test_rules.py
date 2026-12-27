@@ -3,6 +3,7 @@ import pytest
 from n8n_linter.rules.disconnected import disconnected_node
 from n8n_linter.rules.duplicates import duplicate_node_name
 from n8n_linter.rules.secrets import hardcoded_secret
+from n8n_linter.rules.targets import missing_target
 from n8n_linter.workflow import Workflow
 
 
@@ -56,3 +57,20 @@ def test_duplicate_node_name_is_reported_once_per_name():
 
 def test_node_names_that_differ_in_case_are_not_duplicates():
     assert not list(duplicate_node_name(workflow(node("Merge"), node("merge"))))
+
+
+def test_missing_target_is_reported_once_per_pair():
+    links = {"A": {"main": [[{"node": "B"}, {"node": "Gone"}], [{"node": "Gone"}]]}}
+    (issue,) = missing_target(workflow(node("A"), node("B"), connections=links))
+    assert (issue.node, issue.severity) == ("A", "error")
+    assert issue.message == 'connects to "Gone", which doesn\'t exist'
+
+
+def test_missing_target_covers_ai_connections():
+    links = {"Model": {"ai_languageModel": [[{"node": "Old agent"}]]}}
+    assert [i.node for i in missing_target(workflow(node("Model"), connections=links))] == ["Model"]
+
+
+def test_existing_targets_are_not_reported():
+    links = {"A": {"main": [[{"node": "B"}]]}}
+    assert not list(missing_target(workflow(node("A"), node("B"), connections=links)))
