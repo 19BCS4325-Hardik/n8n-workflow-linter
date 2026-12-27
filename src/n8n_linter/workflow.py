@@ -1,0 +1,84 @@
+"""Loads an exported n8n workflow and answers questions about its graph."""
+
+from __future__ import annotations
+
+import json
+from dataclasses import dataclass, field
+from pathlib import Path
+from typing import Any
+
+STICKY_NOTE = "n8n-nodes-base.stickyNote"
+
+
+class WorkflowError(ValueError):
+    """The file is not a readable n8n workflow export."""
+
+
+@dataclass(frozen=True)
+class Node:
+    name: str
+    type: str
+    parameters: dict[str, Any] = field(default_factory=dict)
+    disabled: bool = False
+
+    @property
+    def is_note(self) -> bool:
+        return self.type == STICKY_NOTE
+
+
+@dataclass(frozen=True)
+class Connection:
+    source: str
+    target: str
+    kind: str = "main"
+
+
+@dataclass(frozen=True)
+class Workflow:
+    name: str
+    nodes: tuple[Node, ...]
+    connections: tuple[Connection, ...]
+    settings: dict[str, Any] = field(default_factory=dict)
+
+    @classmethod
+    def from_dict(cls, data: Any) -> Workflow:
+        if not isinstance(data, dict) or not isinstance(data.get("nodes"), list):
+            raise WorkflowError('expected a JSON object with a "nodes" list')
+        nodes = []
+        for raw in data["nodes"]:
+            if not isinstance(raw, dict) or "name" not in raw or "type" not in raw:
+                raise WorkflowError('every node needs a "name" and a "type"')
+            nodes.append(
+                Node(
+                    name=raw["name"],
+                    type=raw["type"],
+                    parameters=raw.get("parameters") or {},
+                    disabled=bool(raw.get("disabled")),
+                )
+            )
+        return cls(
+            name=data.get("name") or "Unnamed workflow",
+            nodes=tuple(nodes),
+            connections=tuple(_read_connections(data.get("connections") or {})),
+            settings=data.get("settings") or {},
+        )
+
+
+def _read_connections(raw: Any):
+    """n8n stores connections as {source: {kind: [[{"node": target}, ...], ...]}}."""
+    if not isinstance(raw, dict):
+        raise WorkflowError('"connections" must be an object')
+    for source, kinds in raw.items():
+        for kind, outputs in kinds.items():
+            for output in outputs:
+                for link in output or []:  # an unused output is exported as null
+                    yield Connection(source, link["node"], kind)
+
+
+def load(path: Path) -> Workflow:
+    try:
+        return Workflow.from_dict(json.loads(path.read_text(encoding="utf-8")))
+    except (json.JSONDecodeError, UnicodeDecodeError) as error:
+        raise WorkflowError(f"not valid JSON: {error}") from error
+    except (AttributeError, KeyError, TypeError) as error:
+        raise WorkflowError(f"unexpected structure: {error}") from error

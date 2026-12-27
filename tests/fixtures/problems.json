@@ -1,0 +1,17 @@
+{
+  "name": "Lead sync",
+  "nodes": [
+    {"name": "Webhook", "type": "n8n-nodes-base.webhook", "parameters": {"path": "leads"}},
+    {
+      "name": "Send to CRM",
+      "type": "n8n-nodes-base.httpRequest",
+      "parameters": {
+        "url": "https://crm.example.com/leads",
+        "headerParameters": {"parameters": [{"name": "X-Api-Key", "value": "example-not-a-real-key"}]}
+      }
+    },
+    {"name": "Old filter", "type": "n8n-nodes-base.filter", "parameters": {}},
+    {"name": "Note", "type": "n8n-nodes-base.stickyNote", "parameters": {"content": "Runs on every new lead"}}
+  ],
+  "connections": {"Webhook": {"main": [[{"node": "Send to CRM", "type": "main", "index": 0}]]}}
+}
