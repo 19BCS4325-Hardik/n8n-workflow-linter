@@ -4,10 +4,11 @@ from __future__ import annotations
 
 from n8n_linter.issue import Issue
 from n8n_linter.rules.disconnected import disconnected_node
+from n8n_linter.rules.duplicates import duplicate_node_name
 from n8n_linter.rules.secrets import hardcoded_secret
 from n8n_linter.workflow import Workflow
 
-RULES = (disconnected_node, hardcoded_secret)
+RULES = (disconnected_node, hardcoded_secret, duplicate_node_name)
 
 
 def run_rules(workflow: Workflow) -> list[Issue]:

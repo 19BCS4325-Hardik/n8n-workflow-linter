@@ -1,6 +1,7 @@
 import pytest
 
 from n8n_linter.rules.disconnected import disconnected_node
+from n8n_linter.rules.duplicates import duplicate_node_name
 from n8n_linter.rules.secrets import hardcoded_secret
 from n8n_linter.workflow import Workflow
 
@@ -45,3 +46,13 @@ def test_hardcoded_secret_is_reported_without_its_value(parameters):
 )
 def test_safe_values_are_not_reported(parameters):
     assert not list(hardcoded_secret(workflow(node("A", parameters=parameters))))
+
+
+def test_duplicate_node_name_is_reported_once_per_name():
+    (issue,) = duplicate_node_name(workflow(node("A"), node("B"), node("A"), node("A")))
+    assert (issue.node, issue.severity) == ("A", "error")
+    assert issue.message == "is the name of 3 nodes"
+
+
+def test_node_names_that_differ_in_case_are_not_duplicates():
+    assert not list(duplicate_node_name(workflow(node("Merge"), node("merge"))))

@@ -4,7 +4,7 @@
 
 - [x] `disconnected-node`: a node that isn't connected to anything
 - [x] `hardcoded-secret`: a password, key or token typed into a node
-- [ ] `duplicate-node-name`: two nodes with the same name
+- [x] `duplicate-node-name`: two nodes with the same name
 - [ ] `missing-target`: a connection to a node that doesn't exist
 - [ ] `no-trigger`: a workflow with no trigger node
 - [ ] `no-error-workflow`: no error workflow in the settings
