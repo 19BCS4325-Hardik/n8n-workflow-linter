@@ -8,6 +8,14 @@ from pathlib import Path
 from typing import Any
 
 STICKY_NOTE = "n8n-nodes-base.stickyNote"
+# Trigger types normally end in "Trigger". These are the exceptions, some only in older exports.
+OTHER_TRIGGERS = {
+    "n8n-nodes-base.webhook",
+    "n8n-nodes-base.emailReadImap",
+    "n8n-nodes-base.cron",
+    "n8n-nodes-base.interval",
+    "n8n-nodes-base.start",
+}
 
 
 class WorkflowError(ValueError):
@@ -24,6 +32,10 @@ class Node:
     @property
     def is_note(self) -> bool:
         return self.type == STICKY_NOTE
+
+    @property
+    def is_trigger(self) -> bool:
+        return self.type.endswith("Trigger") or self.type in OTHER_TRIGGERS
 
 
 @dataclass(frozen=True)

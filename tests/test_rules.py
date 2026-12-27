@@ -4,6 +4,7 @@ from n8n_linter.rules.disconnected import disconnected_node
 from n8n_linter.rules.duplicates import duplicate_node_name
 from n8n_linter.rules.secrets import hardcoded_secret
 from n8n_linter.rules.targets import missing_target
+from n8n_linter.rules.triggers import no_trigger
 from n8n_linter.workflow import Workflow
 
 
@@ -74,3 +75,30 @@ def test_missing_target_covers_ai_connections():
 def test_existing_targets_are_not_reported():
     links = {"A": {"main": [[{"node": "B"}]]}}
     assert not list(missing_target(workflow(node("A"), node("B"), connections=links)))
+
+
+def test_workflow_without_trigger_is_reported_once():
+    (issue,) = no_trigger(workflow(node("A"), node("B")))
+    assert (issue.rule, issue.severity, issue.node) == ("no-trigger", "warning", None)
+
+
+def test_disabled_trigger_does_not_count():
+    trigger = node("Every day", type="n8n-nodes-base.scheduleTrigger", disabled=True)
+    assert len(list(no_trigger(workflow(trigger, node("A"))))) == 1
+
+
+@pytest.mark.parametrize(
+    "trigger_type",
+    [
+        "n8n-nodes-base.scheduleTrigger",
+        "n8n-nodes-base.webhook",
+        "n8n-nodes-base.emailReadImap",
+        "@n8n/n8n-nodes-langchain.chatTrigger",
+    ],
+)
+def test_workflow_with_trigger_is_not_reported(trigger_type):
+    assert not list(no_trigger(workflow(node("Start", type=trigger_type), node("A"))))
+
+
+def test_workflow_with_only_notes_needs_no_trigger():
+    assert not list(no_trigger(workflow(node("Note", type="n8n-nodes-base.stickyNote"))))
