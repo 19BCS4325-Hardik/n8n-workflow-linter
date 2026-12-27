@@ -6,6 +6,7 @@ A command-line tool that checks exported [n8n](https://n8n.io) workflows for com
 $ n8n-lint lead-sync.json
 lead-sync.json: warning: "Old filter" is not connected to anything [disconnected-node]
 lead-sync.json: error: "Send to CRM" has a hardcoded value in "X-Api-Key" [hardcoded-secret]
+lead-sync.json: warning: no error workflow is set, so failed runs can go unnoticed [no-error-workflow]
 ```
 
 ## Install
@@ -37,6 +38,7 @@ The exit code is 0 if there are no errors, 1 if there are, and 2 if a file can't
 | `duplicate-node-name` | error | Two or more nodes with the same name |
 | `missing-target` | error | A connection to a node that doesn't exist |
 | `no-trigger` | warning | A workflow with no active trigger node, so nothing starts it |
+| `no-error-workflow` | warning | No error workflow in the settings, so failed runs can go unnoticed. Skipped for workflows that only run by hand |
 
 More are planned in the [roadmap](ROADMAP.md).
 

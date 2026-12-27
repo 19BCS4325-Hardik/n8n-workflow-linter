@@ -2,14 +2,15 @@ import pytest
 
 from n8n_linter.rules.disconnected import disconnected_node
 from n8n_linter.rules.duplicates import duplicate_node_name
+from n8n_linter.rules.errors import no_error_workflow
 from n8n_linter.rules.secrets import hardcoded_secret
 from n8n_linter.rules.targets import missing_target
 from n8n_linter.rules.triggers import no_trigger
 from n8n_linter.workflow import Workflow
 
 
-def workflow(*nodes, connections=None):
-    return Workflow.from_dict({"nodes": list(nodes), "connections": connections or {}})
+def workflow(*nodes, connections=None, settings=None):
+    return Workflow.from_dict({"nodes": list(nodes), "connections": connections or {}, "settings": settings})
 
 
 def node(name, **extra):
@@ -102,3 +103,27 @@ def test_workflow_with_trigger_is_not_reported(trigger_type):
 
 def test_workflow_with_only_notes_needs_no_trigger():
     assert not list(no_trigger(workflow(node("Note", type="n8n-nodes-base.stickyNote"))))
+
+
+WEBHOOK = node("Webhook", type="n8n-nodes-base.webhook")
+
+
+@pytest.mark.parametrize("settings", [None, {"executionOrder": "v1"}, {"errorWorkflow": "DEFAULT"}])
+def test_missing_error_workflow_is_reported(settings):
+    (issue,) = no_error_workflow(workflow(WEBHOOK, settings=settings))
+    assert (issue.rule, issue.severity, issue.node) == ("no-error-workflow", "warning", None)
+
+
+def test_chosen_error_workflow_is_not_reported():
+    assert not list(no_error_workflow(workflow(WEBHOOK, settings={"errorWorkflow": "abc123"})))
+
+
+def test_error_trigger_makes_a_workflow_its_own_error_workflow():
+    error_trigger = node("On error", type="n8n-nodes-base.errorTrigger")
+    assert not list(no_error_workflow(workflow(WEBHOOK, error_trigger)))
+
+
+def test_manual_workflow_needs_no_error_workflow():
+    manual = node("Run", type="n8n-nodes-base.manualTrigger")
+    assert not list(no_error_workflow(workflow(manual)))
+    assert len(list(no_error_workflow(workflow(manual, WEBHOOK)))) == 1

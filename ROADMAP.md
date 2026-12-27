@@ -7,7 +7,7 @@
 - [x] `duplicate-node-name`: two nodes with the same name
 - [x] `missing-target`: a connection to a node that doesn't exist
 - [x] `no-trigger`: a workflow with no trigger node
-- [ ] `no-error-workflow`: no error workflow in the settings
+- [x] `no-error-workflow`: no error workflow in the settings
 - [ ] `http-no-retry`: an HTTP Request node without retry on fail
 - [ ] `insecure-url`: an `http://` address that isn't local
 - [ ] `webhook-no-auth`: a webhook without authentication
