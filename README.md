@@ -7,6 +7,7 @@ $ n8n-lint lead-sync.json
 lead-sync.json: warning: "Old filter" is not connected to anything [disconnected-node]
 lead-sync.json: error: "Send to CRM" has a hardcoded value in "X-Api-Key" [hardcoded-secret]
 lead-sync.json: warning: no error workflow is set, so failed runs can go unnoticed [no-error-workflow]
+lead-sync.json: warning: "Send to CRM" doesn't retry when the request fails [http-no-retry]
 ```
 
 ## Install
@@ -39,6 +40,7 @@ The exit code is 0 if there are no errors, 1 if there are, and 2 if a file can't
 | `missing-target` | error | A connection to a node that doesn't exist |
 | `no-trigger` | warning | A workflow with no active trigger node, so nothing starts it |
 | `no-error-workflow` | warning | No error workflow in the settings, so failed runs can go unnoticed. Skipped for workflows that only run by hand |
+| `http-no-retry` | warning | An HTTP Request node with **Retry On Fail** turned off. Skipped for POST and PATCH, where a retry could create or change something twice |
 
 More are planned in the [roadmap](ROADMAP.md).
 

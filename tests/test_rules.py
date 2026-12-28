@@ -3,6 +3,7 @@ import pytest
 from n8n_linter.rules.disconnected import disconnected_node
 from n8n_linter.rules.duplicates import duplicate_node_name
 from n8n_linter.rules.errors import no_error_workflow
+from n8n_linter.rules.http import http_no_retry
 from n8n_linter.rules.secrets import hardcoded_secret
 from n8n_linter.rules.targets import missing_target
 from n8n_linter.rules.triggers import no_trigger
@@ -127,3 +128,25 @@ def test_manual_workflow_needs_no_error_workflow():
     manual = node("Run", type="n8n-nodes-base.manualTrigger")
     assert not list(no_error_workflow(workflow(manual)))
     assert len(list(no_error_workflow(workflow(manual, WEBHOOK)))) == 1
+
+
+def http_request(**extra):
+    return node("Call API", **{"type": "n8n-nodes-base.httpRequest", **extra})
+
+
+@pytest.mark.parametrize("parameters", [{}, {"method": "PUT"}, {"requestMethod": "DELETE"}])
+def test_http_request_without_retry_is_reported(parameters):
+    (issue,) = http_no_retry(workflow(http_request(parameters=parameters)))
+    assert (issue.rule, issue.severity, issue.node) == ("http-no-retry", "warning", "Call API")
+
+
+@pytest.mark.parametrize(
+    "parameters", [{"method": "POST"}, {"requestMethod": "PATCH"}, {"method": "={{ $json.method }}"}]
+)
+def test_requests_that_may_not_be_safe_to_repeat_are_not_reported(parameters):
+    assert not list(http_no_retry(workflow(http_request(parameters=parameters))))
+
+
+@pytest.mark.parametrize("request_node", [http_request(retryOnFail=True), http_request(disabled=True), node("Set")])
+def test_retrying_disabled_and_other_nodes_are_not_reported(request_node):
+    assert not list(http_no_retry(workflow(request_node)))

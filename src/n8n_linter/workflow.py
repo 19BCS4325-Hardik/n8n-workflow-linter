@@ -28,6 +28,7 @@ class Node:
     type: str
     parameters: dict[str, Any] = field(default_factory=dict)
     disabled: bool = False
+    retry_on_fail: bool = False
 
     @property
     def is_note(self) -> bool:
@@ -66,6 +67,7 @@ class Workflow:
                     type=raw["type"],
                     parameters=raw.get("parameters") or {},
                     disabled=bool(raw.get("disabled")),
+                    retry_on_fail=bool(raw.get("retryOnFail")),
                 )
             )
         return cls(
