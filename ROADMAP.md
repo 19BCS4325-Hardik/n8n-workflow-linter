@@ -9,7 +9,7 @@
 - [x] `no-trigger`: a workflow with no trigger node
 - [x] `no-error-workflow`: no error workflow in the settings
 - [x] `http-no-retry`: an HTTP Request node without retry on fail
-- [ ] `insecure-url`: an `http://` address that isn't local
+- [x] `insecure-url`: an `http://` address that isn't local
 - [ ] `webhook-no-auth`: a webhook without authentication
 - [ ] `disabled-node`: a disabled node left in the workflow
 - [ ] `default-node-name`: names like "HTTP Request1"

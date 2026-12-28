@@ -7,6 +7,7 @@ from n8n_linter.rules.http import http_no_retry
 from n8n_linter.rules.secrets import hardcoded_secret
 from n8n_linter.rules.targets import missing_target
 from n8n_linter.rules.triggers import no_trigger
+from n8n_linter.rules.urls import insecure_url
 from n8n_linter.workflow import Workflow
 
 
@@ -150,3 +151,49 @@ def test_requests_that_may_not_be_safe_to_repeat_are_not_reported(parameters):
 @pytest.mark.parametrize("request_node", [http_request(retryOnFail=True), http_request(disabled=True), node("Set")])
 def test_retrying_disabled_and_other_nodes_are_not_reported(request_node):
     assert not list(http_no_retry(workflow(request_node)))
+
+
+@pytest.mark.parametrize(
+    "parameters",
+    [
+        {"url": "http://api.example.com/leads?token=abc"},
+        {"url": "=http://api.example.com/leads/{{ $json['id'] }}"},
+        {"url": "HTTP://user:abc@API.example.com:8080"},
+        {"assignments": [{"name": "baseUrl", "value": "http://api.example.com"}]},
+    ],
+)
+def test_insecure_url_is_reported_with_only_its_host(parameters):
+    (issue,) = insecure_url(workflow(node("A", parameters=parameters)))
+    assert (issue.rule, issue.severity, issue.node) == ("insecure-url", "warning", "A")
+    assert issue.message == 'uses http instead of https for "api.example.com"'
+
+
+def test_insecure_url_is_reported_once_per_host():
+    parameters = {"a": "http://one.example.com/x", "b": "http://one.example.com/y", "c": "http://8.8.8.8"}
+    assert len(list(insecure_url(workflow(node("A", parameters=parameters))))) == 2
+
+
+@pytest.mark.parametrize(
+    "url",
+    [
+        "https://api.example.com",
+        "http://localhost:5678",
+        "http://127.0.0.1",
+        "http://[::1]:3000/x",
+        "http://192.168.1.20/api",
+        "http://ollama:11434",
+        "http://host.docker.internal:8000",
+        "=http://{{ $json['host'] }}/api",
+        "http://[broken",
+        "See http://example.com for details",
+    ],
+)
+def test_secure_local_and_unknown_addresses_are_not_reported(url):
+    assert not list(insecure_url(workflow(node("A", parameters={"url": url}))))
+
+
+def test_proxies_notes_and_disabled_nodes_may_use_http():
+    parameters = {"url": "http://example.com"}
+    note = node("Note", type="n8n-nodes-base.stickyNote", parameters={"content": "http://example.com"})
+    proxy = node("A", parameters={"options": {"proxy": "http://proxy.example.com:3128"}})
+    assert not list(insecure_url(workflow(note, proxy, node("B", disabled=True, parameters=parameters))))

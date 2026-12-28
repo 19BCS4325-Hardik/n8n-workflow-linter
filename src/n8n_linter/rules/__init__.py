@@ -10,6 +10,7 @@ from n8n_linter.rules.http import http_no_retry
 from n8n_linter.rules.secrets import hardcoded_secret
 from n8n_linter.rules.targets import missing_target
 from n8n_linter.rules.triggers import no_trigger
+from n8n_linter.rules.urls import insecure_url
 from n8n_linter.workflow import Workflow
 
 RULES = (
@@ -20,6 +21,7 @@ RULES = (
     no_trigger,
     no_error_workflow,
     http_no_retry,
+    insecure_url,
 )
 
 

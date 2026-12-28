@@ -41,6 +41,7 @@ The exit code is 0 if there are no errors, 1 if there are, and 2 if a file can't
 | `no-trigger` | warning | A workflow with no active trigger node, so nothing starts it |
 | `no-error-workflow` | warning | No error workflow in the settings, so failed runs can go unnoticed. Skipped for workflows that only run by hand |
 | `http-no-retry` | warning | An HTTP Request node with **Retry On Fail** turned off. Skipped for POST and PATCH, where a retry could create or change something twice |
+| `insecure-url` | warning | An `http://` address, which sends data unencrypted. Local addresses and proxy settings are fine |
 
 More are planned in the [roadmap](ROADMAP.md).
 
