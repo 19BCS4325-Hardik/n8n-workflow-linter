@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from n8n_linter.issue import Issue
+from n8n_linter.rules.disabled import disabled_node
 from n8n_linter.rules.disconnected import disconnected_node
 from n8n_linter.rules.duplicates import duplicate_node_name
 from n8n_linter.rules.errors import no_error_workflow
@@ -24,6 +25,7 @@ RULES = (
     http_no_retry,
     insecure_url,
     webhook_no_auth,
+    disabled_node,
 )
 
 

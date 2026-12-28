@@ -1,5 +1,7 @@
 import pytest
 
+from n8n_linter.rules import run_rules
+from n8n_linter.rules.disabled import disabled_node
 from n8n_linter.rules.disconnected import disconnected_node
 from n8n_linter.rules.duplicates import duplicate_node_name
 from n8n_linter.rules.errors import no_error_workflow
@@ -222,3 +224,19 @@ def test_protected_webhook_is_not_reported(parameters):
 
 def test_disabled_webhooks_and_other_nodes_are_not_reported():
     assert not list(webhook_no_auth(workflow(webhook({}, disabled=True), node("Set"))))
+
+
+def test_disabled_node_is_reported():
+    (issue,) = disabled_node(workflow(node("A"), node("B", disabled=True)))
+    assert (issue.rule, issue.severity, issue.node) == ("disabled-node", "warning", "B")
+
+
+def test_enabled_nodes_and_notes_are_not_reported_as_disabled():
+    note = node("Note", type="n8n-nodes-base.stickyNote", disabled=True)
+    assert not list(disabled_node(workflow(node("A"), node("B", disabled=False), note)))
+
+
+def test_disabled_node_is_not_reported_by_other_rules_too():
+    unused = webhook({"url": "http://example.com"}, disabled=True)
+    issues = run_rules(workflow(node("Run", type="n8n-nodes-base.manualTrigger"), unused))
+    assert [i.rule for i in issues if i.node == "Webhook"] == ["disabled-node"]

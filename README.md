@@ -44,6 +44,7 @@ The exit code is 0 if there are no errors, 1 if there are, and 2 if a file can't
 | `http-no-retry` | warning | An HTTP Request node with **Retry On Fail** turned off. Skipped for POST and PATCH, where a retry could create or change something twice |
 | `insecure-url` | warning | An `http://` address, which sends data unencrypted. Local addresses and proxy settings are fine |
 | `webhook-no-auth` | warning | A Webhook node with **Authentication** set to None. Skipped if the node has an IP allowlist |
+| `disabled-node` | warning | A disabled node left in the workflow. Remove it, or enable it if it should run |
 
 More are planned in the [roadmap](ROADMAP.md).
 
