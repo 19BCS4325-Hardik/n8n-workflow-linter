@@ -12,7 +12,7 @@
 - [x] `insecure-url`: an `http://` address that isn't local
 - [x] `webhook-no-auth`: a webhook without authentication
 - [x] `disabled-node`: a disabled node left in the workflow
-- [ ] `default-node-name`: names like "HTTP Request1"
+- [x] `default-node-name`: names like "HTTP Request1"
 - [ ] `unreachable-node`: connected, but no trigger leads to it
 - [ ] `unknown-node-reference`: an expression that uses a node that doesn't exist
 - [ ] `pinned-data`: test data still pinned in the export

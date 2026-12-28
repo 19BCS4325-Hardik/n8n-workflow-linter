@@ -45,6 +45,7 @@ The exit code is 0 if there are no errors, 1 if there are, and 2 if a file can't
 | `insecure-url` | warning | An `http://` address, which sends data unencrypted. Local addresses and proxy settings are fine |
 | `webhook-no-auth` | warning | A Webhook node with **Authentication** set to None. Skipped if the node has an IP allowlist |
 | `disabled-node` | warning | A disabled node left in the workflow. Remove it, or enable it if it should run |
+| `default-node-name` | warning | A numbered default name like "HTTP Request1". A single "HTTP Request" is fine. Default names of less common nodes can be missed |
 
 More are planned in the [roadmap](ROADMAP.md).
 

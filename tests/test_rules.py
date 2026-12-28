@@ -6,6 +6,7 @@ from n8n_linter.rules.disconnected import disconnected_node
 from n8n_linter.rules.duplicates import duplicate_node_name
 from n8n_linter.rules.errors import no_error_workflow
 from n8n_linter.rules.http import http_no_retry
+from n8n_linter.rules.names import default_node_name
 from n8n_linter.rules.secrets import hardcoded_secret
 from n8n_linter.rules.targets import missing_target
 from n8n_linter.rules.triggers import no_trigger
@@ -240,3 +241,38 @@ def test_disabled_node_is_not_reported_by_other_rules_too():
     unused = webhook({"url": "http://example.com"}, disabled=True)
     issues = run_rules(workflow(node("Run", type="n8n-nodes-base.manualTrigger"), unused))
     assert [i.rule for i in issues if i.node == "Webhook"] == ["disabled-node"]
+
+
+@pytest.mark.parametrize(
+    ("name", "node_type"),
+    [
+        ("HTTP Request1", "n8n-nodes-base.httpRequest"),
+        ("Google Sheets12", "n8n-nodes-base.googleSheets"),
+        ("Set2", "n8n-nodes-base.set"),
+        ("Edit Fields2", "n8n-nodes-base.set"),
+        ("OpenAI Chat Model1", "@n8n/n8n-nodes-langchain.lmChatOpenAi"),
+    ],
+)
+def test_numbered_default_name_is_reported(name, node_type):
+    (issue,) = default_node_name(workflow(node(name, type=node_type)))
+    assert (issue.rule, issue.severity, issue.node) == ("default-node-name", "warning", name)
+
+
+@pytest.mark.parametrize(
+    ("name", "node_type"),
+    [
+        ("HTTP Request", "n8n-nodes-base.httpRequest"),
+        ("Get leads1", "n8n-nodes-base.httpRequest"),
+        ("Edit Fields1", "n8n-nodes-base.httpRequest"),
+        ("Magento 2", "n8n-nodes-base.magento2"),
+        ("S3", "n8n-nodes-base.s3"),
+        ("2", "n8n-nodes-base.set"),
+    ],
+)
+def test_other_names_are_not_reported(name, node_type):
+    assert not list(default_node_name(workflow(node(name, type=node_type))))
+
+
+def test_disabled_nodes_and_notes_may_have_default_names():
+    note = node("Sticky Note1", type="n8n-nodes-base.stickyNote")
+    assert not list(default_node_name(workflow(note, node("Set1", disabled=True))))

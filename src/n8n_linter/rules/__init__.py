@@ -8,6 +8,7 @@ from n8n_linter.rules.disconnected import disconnected_node
 from n8n_linter.rules.duplicates import duplicate_node_name
 from n8n_linter.rules.errors import no_error_workflow
 from n8n_linter.rules.http import http_no_retry
+from n8n_linter.rules.names import default_node_name
 from n8n_linter.rules.secrets import hardcoded_secret
 from n8n_linter.rules.targets import missing_target
 from n8n_linter.rules.triggers import no_trigger
@@ -26,6 +27,7 @@ RULES = (
     insecure_url,
     webhook_no_auth,
     disabled_node,
+    default_node_name,
 )
 
 
