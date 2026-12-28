@@ -8,6 +8,7 @@ from n8n_linter.rules.secrets import hardcoded_secret
 from n8n_linter.rules.targets import missing_target
 from n8n_linter.rules.triggers import no_trigger
 from n8n_linter.rules.urls import insecure_url
+from n8n_linter.rules.webhooks import webhook_no_auth
 from n8n_linter.workflow import Workflow
 
 
@@ -197,3 +198,27 @@ def test_proxies_notes_and_disabled_nodes_may_use_http():
     note = node("Note", type="n8n-nodes-base.stickyNote", parameters={"content": "http://example.com"})
     proxy = node("A", parameters={"options": {"proxy": "http://proxy.example.com:3128"}})
     assert not list(insecure_url(workflow(note, proxy, node("B", disabled=True, parameters=parameters))))
+
+
+def webhook(parameters, **extra):
+    return node("Webhook", type="n8n-nodes-base.webhook", parameters=parameters, **extra)
+
+
+@pytest.mark.parametrize(
+    "parameters", [{"path": "leads"}, {"authentication": "none"}, {"options": {"ipWhitelist": ""}}]
+)
+def test_open_webhook_is_reported(parameters):
+    (issue,) = webhook_no_auth(workflow(webhook(parameters)))
+    assert (issue.rule, issue.severity, issue.node) == ("webhook-no-auth", "warning", "Webhook")
+
+
+@pytest.mark.parametrize(
+    "parameters",
+    [{"authentication": "headerAuth"}, {"authentication": "jwtAuth"}, {"options": {"ipWhitelist": "192.0.2.10"}}],
+)
+def test_protected_webhook_is_not_reported(parameters):
+    assert not list(webhook_no_auth(workflow(webhook(parameters))))
+
+
+def test_disabled_webhooks_and_other_nodes_are_not_reported():
+    assert not list(webhook_no_auth(workflow(webhook({}, disabled=True), node("Set"))))

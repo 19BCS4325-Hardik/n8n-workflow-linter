@@ -8,6 +8,7 @@ lead-sync.json: warning: "Old filter" is not connected to anything [disconnected
 lead-sync.json: error: "Send to CRM" has a hardcoded value in "X-Api-Key" [hardcoded-secret]
 lead-sync.json: warning: no error workflow is set, so failed runs can go unnoticed [no-error-workflow]
 lead-sync.json: warning: "Send to CRM" doesn't retry when the request fails [http-no-retry]
+lead-sync.json: warning: "Webhook" accepts requests from anyone, without authentication [webhook-no-auth]
 ```
 
 ## Install
@@ -42,6 +43,7 @@ The exit code is 0 if there are no errors, 1 if there are, and 2 if a file can't
 | `no-error-workflow` | warning | No error workflow in the settings, so failed runs can go unnoticed. Skipped for workflows that only run by hand |
 | `http-no-retry` | warning | An HTTP Request node with **Retry On Fail** turned off. Skipped for POST and PATCH, where a retry could create or change something twice |
 | `insecure-url` | warning | An `http://` address, which sends data unencrypted. Local addresses and proxy settings are fine |
+| `webhook-no-auth` | warning | A Webhook node with **Authentication** set to None. Skipped if the node has an IP allowlist |
 
 More are planned in the [roadmap](ROADMAP.md).
 
