@@ -7,6 +7,7 @@ from n8n_linter.rules.duplicates import duplicate_node_name
 from n8n_linter.rules.errors import no_error_workflow
 from n8n_linter.rules.http import http_no_retry
 from n8n_linter.rules.names import default_node_name
+from n8n_linter.rules.references import unknown_node_reference
 from n8n_linter.rules.secrets import hardcoded_secret
 from n8n_linter.rules.targets import missing_target
 from n8n_linter.rules.triggers import no_trigger
@@ -319,3 +320,45 @@ def test_disabled_nodes_pass_data_on_but_disabled_triggers_start_nothing():
 def test_disconnected_nodes_and_missing_triggers_are_left_to_other_rules():
     assert not list(unreachable_node(workflow(WEBHOOK, node("A"))))
     assert not list(unreachable_node(workflow(node("A"), node("B"), connections=links(("A", "B")))))
+
+
+@pytest.mark.parametrize(
+    "parameters",
+    [
+        {"url": "=https://example.com/{{ $('Gone').item.json.id }}"},
+        {"text": '={{ $node["Gone"].json.id }}'},
+        {"text": "={{ $node.Gone.json.id }}"},
+        {"text": "={{ $items('Gone', 0, 0)[0].json.id }}"},
+        {"text": "={{ $item(0).$node['Gone'].json.id }}"},
+        {"assignments": [{"value": "={{ $( `Gone` ).first().json.a }} {{ $('Gone').first().json.b }}"}]},
+        {"jsCode": "const url = 'https://example.com';\nreturn $('Gone').all();"},
+        {"functionCode": "return $items('Gone');"},
+    ],
+)
+def test_reference_to_missing_node_is_reported_once(parameters):
+    (issue,) = unknown_node_reference(workflow(node("A", parameters=parameters), node("B")))
+    assert (issue.rule, issue.severity, issue.node) == ("unknown-node-reference", "error", "A")
+    assert issue.message == 'uses data from "Gone", which doesn\'t exist'
+
+
+@pytest.mark.parametrize(
+    "parameters",
+    [
+        {"text": "={{ $('Bob\\'s list').item.json.id }}"},
+        {"text": '={{ $("Bob\'s list").item.json.id }}'},
+        {"text": "={{ $('Get ' + $json.name).item.json.id }}"},
+        {"text": "={{ $(`Get ${$json.name}`).item.json.id }}"},
+        {"text": "{{ $('Gone').item.json.id }}"},
+        {"html": "=<script>$('h1').hide()</script>{{ $json.id }}"},
+        {"jsCode": "// was $('Gone')\n/* or $('Gone') */\nreturn $input.all();"},
+        {"jsCode": "const $ = cheerio.load($json.html);\nreturn [{ json: { title: $('h1').text() } }];"},
+    ],
+)
+def test_existing_unknowable_and_inactive_references_are_not_reported(parameters):
+    assert not list(unknown_node_reference(workflow(node("A", parameters=parameters), node("Bob's list"))))
+
+
+def test_disabled_nodes_and_notes_may_refer_to_missing_nodes():
+    parameters = {"content": "={{ $('Gone').item.json.id }}"}
+    note = node("Note", type="n8n-nodes-base.stickyNote", parameters=parameters)
+    assert not list(unknown_node_reference(workflow(note, node("A", disabled=True, parameters=parameters))))

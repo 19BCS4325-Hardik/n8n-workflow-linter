@@ -14,7 +14,7 @@
 - [x] `disabled-node`: a disabled node left in the workflow
 - [x] `default-node-name`: names like "HTTP Request1"
 - [x] `unreachable-node`: connected, but no trigger leads to it
-- [ ] `unknown-node-reference`: an expression that uses a node that doesn't exist
+- [x] `unknown-node-reference`: an expression that uses a node that doesn't exist
 - [ ] `pinned-data`: test data still pinned in the export
 
 ## Command line
