@@ -19,7 +19,7 @@
 
 ## Command line
 
-- [ ] Accept folders and search them for workflow files
+- [x] Accept folders and search them for workflow files
 - [ ] Accept exports that hold a list of workflows
 - [ ] `--format json`
 - [ ] `--select` and `--ignore` to choose rules

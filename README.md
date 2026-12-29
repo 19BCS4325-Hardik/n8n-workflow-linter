@@ -29,7 +29,15 @@ In n8n, open a workflow and choose **Download** from the menu. Then run:
 n8n-lint my-workflow.json
 ```
 
-The exit code is 0 if there are no errors, 1 if there are, and 2 if a file can't be read. Warnings alone don't fail the check.
+You can pass several files, or a folder to check every workflow in it and its subfolders:
+
+```sh
+n8n-lint workflows/
+```
+
+In a folder, JSON files that aren't workflows are skipped, and so are hidden files, hidden folders and `node_modules`. A file with broken JSON is still reported.
+
+The exit code is 0 if there are no errors, 1 if there are, and 2 if a file can't be read or a folder has no workflows. Warnings alone don't fail the check.
 
 ## Rules
 

@@ -22,6 +22,10 @@ class WorkflowError(ValueError):
     """The file is not a readable n8n workflow export."""
 
 
+class NotAWorkflow(WorkflowError):
+    """The file is valid JSON, but something other than a workflow."""
+
+
 @dataclass(frozen=True)
 class Node:
     name: str
@@ -57,7 +61,7 @@ class Workflow:
     @classmethod
     def from_dict(cls, data: Any) -> Workflow:
         if not isinstance(data, dict) or not isinstance(data.get("nodes"), list):
-            raise WorkflowError('expected a JSON object with a "nodes" list')
+            raise NotAWorkflow('expected a JSON object with a "nodes" list')
         nodes = []
         for raw in data["nodes"]:
             if not isinstance(raw, dict) or "name" not in raw or "type" not in raw:
