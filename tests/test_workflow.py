@@ -13,7 +13,7 @@ def test_reads_connections_and_skips_unused_outputs():
     assert workflow.connections == (Connection("If", "Slack"),)
 
 
-@pytest.mark.parametrize("data", [[], {}, {"nodes": [{"name": "No type"}]}, {"nodes": [], "connections": "x"}])
+@pytest.mark.parametrize("data", [[], {}, {"nodes": [{"name": "No type"}]}, {"nodes": [], "connections": "x"}, {"nodes": [], "pinData": "x"}])
 def test_rejects_other_json(data):
     with pytest.raises(WorkflowError):
         Workflow.from_dict(data)

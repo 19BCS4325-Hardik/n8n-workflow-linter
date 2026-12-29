@@ -7,6 +7,7 @@ from n8n_linter.rules.duplicates import duplicate_node_name
 from n8n_linter.rules.errors import no_error_workflow
 from n8n_linter.rules.http import http_no_retry
 from n8n_linter.rules.names import default_node_name
+from n8n_linter.rules.pinned import pinned_data
 from n8n_linter.rules.references import unknown_node_reference
 from n8n_linter.rules.secrets import hardcoded_secret
 from n8n_linter.rules.targets import missing_target
@@ -362,3 +363,19 @@ def test_disabled_nodes_and_notes_may_refer_to_missing_nodes():
     parameters = {"content": "={{ $('Gone').item.json.id }}"}
     note = node("Note", type="n8n-nodes-base.stickyNote", parameters=parameters)
     assert not list(unknown_node_reference(workflow(note, node("A", disabled=True, parameters=parameters))))
+
+
+def test_pinned_data_is_reported_for_each_node_even_if_disabled():
+    pinned = {"A": [{"json": {"email": "ana@example.com"}}], "B": [{"json": {}}], "C": []}
+    data = {"nodes": [node("A"), node("B", disabled=True), node("C"), node("D")], "pinData": pinned}
+    issues = list(pinned_data(Workflow.from_dict(data)))
+    assert [(i.rule, i.severity, i.node) for i in issues] == [
+        ("pinned-data", "warning", "A"),
+        ("pinned-data", "warning", "B"),
+    ]
+    assert not any("ana@example.com" in i.message for i in issues)
+
+
+@pytest.mark.parametrize("extra", [{}, {"pinData": {}}, {"pinData": None}])
+def test_no_pinned_data(extra):
+    assert not list(pinned_data(Workflow.from_dict({"nodes": [node("A")], **extra})))

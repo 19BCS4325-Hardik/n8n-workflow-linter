@@ -52,6 +52,7 @@ class Workflow:
     nodes: tuple[Node, ...]
     connections: tuple[Connection, ...]
     settings: dict[str, Any] = field(default_factory=dict)
+    pinned: tuple[str, ...] = ()  # names of the nodes with pinned data
 
     @classmethod
     def from_dict(cls, data: Any) -> Workflow:
@@ -75,6 +76,7 @@ class Workflow:
             nodes=tuple(nodes),
             connections=tuple(_read_connections(data.get("connections") or {})),
             settings=data.get("settings") or {},
+            pinned=tuple(_read_pinned(data.get("pinData") or {})),
         )
 
 
@@ -87,6 +89,13 @@ def _read_connections(raw: Any):
             for output in outputs:
                 for link in output or []:  # an unused output is exported as null
                     yield Connection(source, link["node"], kind)
+
+
+def _read_pinned(raw: Any):
+    """n8n stores pinned data as {node: [{"json": {...}}, ...]}."""
+    if not isinstance(raw, dict):
+        raise WorkflowError('"pinData" must be an object')
+    return (name for name, items in raw.items() if items)
 
 
 def load(path: Path) -> Workflow:
