@@ -12,6 +12,7 @@ from n8n_linter.rules.names import default_node_name
 from n8n_linter.rules.secrets import hardcoded_secret
 from n8n_linter.rules.targets import missing_target
 from n8n_linter.rules.triggers import no_trigger
+from n8n_linter.rules.unreachable import unreachable_node
 from n8n_linter.rules.urls import insecure_url
 from n8n_linter.rules.webhooks import webhook_no_auth
 from n8n_linter.workflow import Workflow
@@ -28,6 +29,7 @@ RULES = (
     webhook_no_auth,
     disabled_node,
     default_node_name,
+    unreachable_node,
 )
 
 

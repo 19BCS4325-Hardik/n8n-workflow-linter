@@ -46,6 +46,7 @@ The exit code is 0 if there are no errors, 1 if there are, and 2 if a file can't
 | `webhook-no-auth` | warning | A Webhook node with **Authentication** set to None. Skipped if the node has an IP allowlist |
 | `disabled-node` | warning | A disabled node left in the workflow. Remove it, or enable it if it should run |
 | `default-node-name` | warning | A numbered default name like "HTTP Request1". A single "HTTP Request" is fine. Default names of less common nodes can be missed |
+| `unreachable-node` | warning | A node that is connected, but that no active trigger leads to. Skipped if the workflow has no active trigger at all, which `no-trigger` reports |
 
 More are planned in the [roadmap](ROADMAP.md).
 

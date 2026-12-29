@@ -10,6 +10,7 @@ from n8n_linter.rules.names import default_node_name
 from n8n_linter.rules.secrets import hardcoded_secret
 from n8n_linter.rules.targets import missing_target
 from n8n_linter.rules.triggers import no_trigger
+from n8n_linter.rules.unreachable import unreachable_node
 from n8n_linter.rules.urls import insecure_url
 from n8n_linter.rules.webhooks import webhook_no_auth
 from n8n_linter.workflow import Workflow
@@ -276,3 +277,45 @@ def test_other_names_are_not_reported(name, node_type):
 def test_disabled_nodes_and_notes_may_have_default_names():
     note = node("Sticky Note1", type="n8n-nodes-base.stickyNote")
     assert not list(default_node_name(workflow(note, node("Set1", disabled=True))))
+
+
+def links(*pairs, kind="main"):
+    return {source: {kind: [[{"node": target}]]} for source, target in pairs}
+
+
+def test_nodes_that_no_trigger_leads_to_are_reported():
+    connections = links(("Webhook", "A"), ("B", "C"))
+    issues = list(unreachable_node(workflow(WEBHOOK, node("A"), node("B"), node("C"), connections=connections)))
+    assert [(i.rule, i.severity, i.node) for i in issues] == [
+        ("unreachable-node", "warning", "B"),
+        ("unreachable-node", "warning", "C"),
+    ]
+
+
+def test_loops_are_followed_once():
+    connections = links(("Webhook", "A"), ("A", "B"), ("B", "A"), ("C", "D"), ("D", "C"))
+    nodes = [WEBHOOK, *map(node, "ABCD")]
+    assert [i.node for i in unreachable_node(workflow(*nodes, connections=connections))] == ["C", "D"]
+
+
+def test_ai_nodes_are_reached_through_their_agent():
+    connections = {
+        **links(("Webhook", "Agent")),
+        **links(("Model", "Agent"), ("Search", "Agent"), ("Embeddings", "Search"), kind="ai_tool"),
+        **links(("Old model", "Old agent"), kind="ai_languageModel"),
+    }
+    names = ("Agent", "Model", "Search", "Embeddings", "Old model", "Old agent")
+    issues = unreachable_node(workflow(WEBHOOK, *map(node, names), connections=connections))
+    assert [i.node for i in issues] == ["Old model", "Old agent"]
+
+
+def test_disabled_nodes_pass_data_on_but_disabled_triggers_start_nothing():
+    old_trigger = node("Every day", type="n8n-nodes-base.scheduleTrigger", disabled=True)
+    connections = links(("Webhook", "A"), ("A", "B"), ("Every day", "C"))
+    nodes = [WEBHOOK, old_trigger, node("A", disabled=True), node("B"), node("C")]
+    assert [i.node for i in unreachable_node(workflow(*nodes, connections=connections))] == ["C"]
+
+
+def test_disconnected_nodes_and_missing_triggers_are_left_to_other_rules():
+    assert not list(unreachable_node(workflow(WEBHOOK, node("A"))))
+    assert not list(unreachable_node(workflow(node("A"), node("B"), connections=links(("A", "B")))))
