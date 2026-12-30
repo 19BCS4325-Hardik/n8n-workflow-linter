@@ -35,6 +35,14 @@ You can pass several files, or a folder to check every workflow in it and its su
 n8n-lint workflows/
 ```
 
+Exports from n8n's own command line work too. `n8n export:workflow --all --output=all.json` puts every workflow in one file as a list, and the results then show the workflow's name after the file name:
+
+```console
+$ n8n-lint all.json
+all.json (Lead sync): warning: "Old filter" is not connected to anything [disconnected-node]
+all.json (Daily report): no problems found
+```
+
 In a folder, JSON files that aren't workflows are skipped, and so are hidden files, hidden folders and `node_modules`. A file with broken JSON is still reported.
 
 The exit code is 0 if there are no errors, 1 if there are, and 2 if a file can't be read or a folder has no workflows. Warnings alone don't fail the check.

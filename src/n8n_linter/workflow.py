@@ -1,4 +1,4 @@
-"""Loads an exported n8n workflow and answers questions about its graph."""
+"""Loads exported n8n workflows and answers questions about their graphs."""
 
 from __future__ import annotations
 
@@ -102,10 +102,29 @@ def _read_pinned(raw: Any):
     return (name for name, items in raw.items() if items)
 
 
-def load(path: Path) -> Workflow:
+def load(path: Path) -> list[Workflow]:
+    """Reads one workflow, or the list that `n8n export:workflow` writes."""
     try:
-        return Workflow.from_dict(json.loads(path.read_text(encoding="utf-8")))
+        data = json.loads(path.read_text(encoding="utf-8"))
     except (json.JSONDecodeError, UnicodeDecodeError) as error:
         raise WorkflowError(f"not valid JSON: {error}") from error
+    return _read_list(data) if isinstance(data, list) else [_read_workflow(data)]
+
+
+def _read_list(items: list[Any]) -> list[Workflow]:
+    if not any(isinstance(item, dict) and isinstance(item.get("nodes"), list) for item in items):
+        raise NotAWorkflow("the list has no workflows in it")
+    workflows = []
+    for number, item in enumerate(items, start=1):
+        try:
+            workflows.append(_read_workflow(item))
+        except WorkflowError as error:
+            raise WorkflowError(f"workflow {number} in the list: {error}") from error
+    return workflows
+
+
+def _read_workflow(data: Any) -> Workflow:
+    try:
+        return Workflow.from_dict(data)
     except (AttributeError, KeyError, TypeError) as error:
         raise WorkflowError(f"unexpected structure: {error}") from error

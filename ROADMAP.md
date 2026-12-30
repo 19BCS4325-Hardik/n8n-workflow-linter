@@ -20,7 +20,7 @@
 ## Command line
 
 - [x] Accept folders and search them for workflow files
-- [ ] Accept exports that hold a list of workflows
+- [x] Accept exports that hold a list of workflows
 - [ ] `--format json`
 - [ ] `--select` and `--ignore` to choose rules
 - [ ] Settings file (`.n8nlint.json`) for ignored rules and severities

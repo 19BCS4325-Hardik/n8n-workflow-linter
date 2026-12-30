@@ -59,3 +59,20 @@ def test_other_json_is_an_error_when_named_directly(tmp_path, capsys):
     write(tmp_path / "package.json", "{}")
     assert main([str(tmp_path / "package.json")]) == 2
     assert 'expected a JSON object with a "nodes" list' in capsys.readouterr().err
+
+
+def test_every_workflow_in_a_list_is_checked(tmp_path, capsys):
+    problems = (FIXTURES / "problems.json").read_text()
+    path = tmp_path / "all.json"
+    write(path, f'[{{"name": "Clean", "nodes": []}}, {problems}]')
+    assert main([str(path)]) == 1
+    lines = capsys.readouterr().out.splitlines()
+    assert lines[0] == f"{path} (Clean): no problems found"
+    assert len(lines) > 1 and all(line.startswith(f"{path} (Lead sync): ") for line in lines[1:])
+
+
+def test_list_with_one_workflow_looks_like_a_single_file(tmp_path, capsys):
+    path = tmp_path / "one.json"
+    write(path, '[{"name": "Clean", "nodes": []}]')
+    assert main([str(path)]) == 0
+    assert capsys.readouterr().out == f"{path}: no problems found\n"
