@@ -21,7 +21,7 @@
 
 - [x] Accept folders and search them for workflow files
 - [x] Accept exports that hold a list of workflows
-- [ ] `--format json`
+- [x] `--format json`
 - [ ] `--select` and `--ignore` to choose rules
 - [ ] Settings file (`.n8nlint.json`) for ignored rules and severities
 - [ ] `--strict` to fail on warnings too

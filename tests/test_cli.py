@@ -1,4 +1,7 @@
+import json
 from pathlib import Path
+
+import pytest
 
 from n8n_linter.cli import main
 
@@ -76,3 +79,36 @@ def test_list_with_one_workflow_looks_like_a_single_file(tmp_path, capsys):
     write(path, '[{"name": "Clean", "nodes": []}]')
     assert main([str(path)]) == 0
     assert capsys.readouterr().out == f"{path}: no problems found\n"
+
+
+def test_json_format_lists_every_problem(capsys):
+    path = str(FIXTURES / "problems.json")
+    assert main(["--format", "json", path]) == 1
+    problems = json.loads(capsys.readouterr().out)
+    assert {
+        "file": path,
+        "workflow": "Lead sync",
+        "node": "Old filter",
+        "rule": "disconnected-node",
+        "severity": "warning",
+        "message": "is not connected to anything",
+    } in problems
+    assert [p["node"] for p in problems if p["rule"] == "no-error-workflow"] == [None]
+
+
+def test_json_format_is_valid_without_problems_or_with_broken_files(tmp_path, capsys):
+    write(tmp_path / "clean.json")
+    assert main(["--format", "json", str(tmp_path)]) == 0
+    assert json.loads(capsys.readouterr().out) == []
+    write(tmp_path / "broken.json", "{")
+    assert main(["--format", "json", str(tmp_path)]) == 2
+    output = capsys.readouterr()
+    assert json.loads(output.out) == []
+    assert "broken.json: not valid JSON" in output.err
+
+
+def test_unknown_format_is_rejected(capsys):
+    with pytest.raises(SystemExit) as caught:
+        main(["--format", "xml", "a.json"])
+    assert caught.value.code == 2
+    assert "invalid choice" in capsys.readouterr().err

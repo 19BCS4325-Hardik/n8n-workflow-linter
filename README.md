@@ -47,6 +47,27 @@ In a folder, JSON files that aren't workflows are skipped, and so are hidden fil
 
 The exit code is 0 if there are no errors, 1 if there are, and 2 if a file can't be read or a folder has no workflows. Warnings alone don't fail the check.
 
+### JSON output
+
+Use `--format json` to read the results from a script. It prints one list with an entry for each problem, or an empty list if there are none:
+
+```console
+$ n8n-lint --format json lead-sync.json
+[
+  {
+    "file": "lead-sync.json",
+    "workflow": "Lead sync",
+    "node": "Old filter",
+    "rule": "disconnected-node",
+    "severity": "warning",
+    "message": "is not connected to anything"
+  },
+  ...
+]
+```
+
+`node` is `null` when the problem is about the whole workflow. Files that can't be read are reported on stderr, so check for exit code 2 as well.
+
 ## Rules
 
 | Rule | Severity | Finds |
