@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from collections.abc import Collection
+
 from n8n_linter.issue import Issue
 from n8n_linter.rules.disabled import disabled_node
 from n8n_linter.rules.disconnected import disconnected_node
@@ -19,23 +21,24 @@ from n8n_linter.rules.urls import insecure_url
 from n8n_linter.rules.webhooks import webhook_no_auth
 from n8n_linter.workflow import Workflow
 
-RULES = (
-    disconnected_node,
-    hardcoded_secret,
-    duplicate_node_name,
-    missing_target,
-    no_trigger,
-    no_error_workflow,
-    http_no_retry,
-    insecure_url,
-    webhook_no_auth,
-    disabled_node,
-    default_node_name,
-    unreachable_node,
-    unknown_node_reference,
-    pinned_data,
-)
+# The names users see in the results and pass to --select and --ignore.
+RULES = {
+    "disconnected-node": disconnected_node,
+    "hardcoded-secret": hardcoded_secret,
+    "duplicate-node-name": duplicate_node_name,
+    "missing-target": missing_target,
+    "no-trigger": no_trigger,
+    "no-error-workflow": no_error_workflow,
+    "http-no-retry": http_no_retry,
+    "insecure-url": insecure_url,
+    "webhook-no-auth": webhook_no_auth,
+    "disabled-node": disabled_node,
+    "default-node-name": default_node_name,
+    "unreachable-node": unreachable_node,
+    "unknown-node-reference": unknown_node_reference,
+    "pinned-data": pinned_data,
+}
 
 
-def run_rules(workflow: Workflow) -> list[Issue]:
-    return [issue for rule in RULES for issue in rule(workflow)]
+def run_rules(workflow: Workflow, rules: Collection[str] = tuple(RULES)) -> list[Issue]:
+    return [issue for name, rule in RULES.items() if name in rules for issue in rule(workflow)]

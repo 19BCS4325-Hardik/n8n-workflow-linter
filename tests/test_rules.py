@@ -1,6 +1,6 @@
 import pytest
 
-from n8n_linter.rules import run_rules
+from n8n_linter.rules import RULES, run_rules
 from n8n_linter.rules.disabled import disabled_node
 from n8n_linter.rules.disconnected import disconnected_node
 from n8n_linter.rules.duplicates import duplicate_node_name
@@ -379,3 +379,25 @@ def test_pinned_data_is_reported_for_each_node_even_if_disabled():
 @pytest.mark.parametrize("extra", [{}, {"pinData": {}}, {"pinData": None}])
 def test_no_pinned_data(extra):
     assert not list(pinned_data(Workflow.from_dict({"nodes": [node("A")], **extra})))
+
+
+def test_every_rule_reports_under_its_own_name():
+    fetch = {"type": "n8n-nodes-base.httpRequest", "parameters": {"url": "http://example.com", "password": "not-real"}}
+    problems = Workflow.from_dict(
+        {
+            "nodes": [
+                node("Hook", type="n8n-nodes-base.webhook"),
+                node("HTTP Request1", **fetch),
+                node("Twin", parameters={"value": "={{ $('Gone').item.json.id }}"}),
+                node("Twin"),
+                node("Alone"),
+                node("Off", disabled=True),
+            ],
+            "connections": {"HTTP Request1": {"main": [[{"node": "Twin"}, {"node": "Missing"}]]}},
+            "pinData": {"Hook": [{"json": {}}]},
+        }
+    )
+    no_trigger_problems = workflow(node("A"))
+    for name in RULES:
+        issues = run_rules(problems, [name]) + run_rules(no_trigger_problems, [name])
+        assert {i.rule for i in issues} == {name}

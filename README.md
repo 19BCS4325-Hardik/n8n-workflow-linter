@@ -47,6 +47,17 @@ In a folder, JSON files that aren't workflows are skipped, and so are hidden fil
 
 The exit code is 0 if there are no errors, 1 if there are, and 2 if a file can't be read or a folder has no workflows. Warnings alone don't fail the check.
 
+### Choosing rules
+
+Use `--select` to check only some [rules](#rules), or `--ignore` to leave some out. Separate several names with commas:
+
+```sh
+n8n-lint --select hardcoded-secret,pinned-data my-workflow.json
+n8n-lint --ignore no-error-workflow workflows/
+```
+
+If you use both, `--ignore` is applied after `--select`. A name that isn't a rule is an error, so a typo can't turn a check off without you noticing.
+
 ### JSON output
 
 Use `--format json` to read the results from a script. It prints one list with an entry for each problem, or an empty list if there are none:

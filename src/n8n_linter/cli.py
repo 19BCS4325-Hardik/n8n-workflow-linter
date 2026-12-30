@@ -2,13 +2,18 @@ from __future__ import annotations
 
 import argparse
 import sys
+from collections.abc import Callable
+from functools import partial
 from pathlib import Path
 
 from n8n_linter import __version__
 from n8n_linter.files import json_files
+from n8n_linter.issue import Issue
 from n8n_linter.report import FORMATS, Result
-from n8n_linter.rules import run_rules
-from n8n_linter.workflow import NotAWorkflow, WorkflowError, load
+from n8n_linter.rules import RULES, run_rules
+from n8n_linter.workflow import NotAWorkflow, Workflow, WorkflowError, load
+
+Check = Callable[[Workflow], list[Issue]]
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -16,10 +21,20 @@ def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="n8n-lint", description="Check exported n8n workflows.")
     parser.add_argument("paths", nargs="+", type=Path, help="workflow JSON files, or folders to search for them")
     parser.add_argument("--format", choices=FORMATS, default="text", help="how to show the results (default: text)")
+    parser.add_argument(
+        "--select", action="extend", type=_rule_names, metavar="RULES", help="only use these rules, separated by commas"
+    )
+    parser.add_argument(
+        "--ignore", action="extend", type=_rule_names, metavar="RULES", help="leave out these rules, separated by commas"
+    )
     parser.add_argument("--version", action="version", version=__version__)
     args = parser.parse_args(argv)
 
-    results, failures = _check_paths(args.paths)
+    rules = set(args.select or RULES) - set(args.ignore or ())
+    if not rules:
+        parser.error("no rules left to check")
+
+    results, failures = _check_paths(args.paths, partial(run_rules, rules=rules))
     output = FORMATS[args.format](results)
     if output:
         print(output)
@@ -31,27 +46,37 @@ def main(argv: list[str] | None = None) -> int:
     return 1 if any(i.severity == "error" for r in results for i in r.issues) else 0
 
 
-def _check_paths(paths: list[Path]) -> tuple[list[Result], list[str]]:
+def _rule_names(text: str) -> list[str]:
+    names = [name.strip() for name in text.split(",")]
+    for name in names:
+        if name not in RULES:
+            raise argparse.ArgumentTypeError(f'unknown rule "{name}" (choose from {", ".join(RULES)})')
+    return names
+
+
+def _check_paths(paths: list[Path], check: Check) -> tuple[list[Result], list[str]]:
     """The results, and a message for everything that couldn't be checked."""
     results: list[Result] = []
     failures: list[str] = []
     for path in paths:
         if path.is_dir():
-            _check_folder(path, results, failures)
+            _check_folder(path, check, results, failures)
         else:
-            _check_file(path, results, failures)
+            _check_file(path, check, results, failures)
     return results, failures
 
 
-def _check_folder(folder: Path, results: list[Result], failures: list[str]) -> None:
+def _check_folder(folder: Path, check: Check, results: list[Result], failures: list[str]) -> None:
     before = len(results) + len(failures)
     for path in json_files(folder):
-        _check_file(path, results, failures, in_folder=True)
+        _check_file(path, check, results, failures, in_folder=True)
     if len(results) + len(failures) == before:
         failures.append(f"{folder}: no workflow files found")
 
 
-def _check_file(path: Path, results: list[Result], failures: list[str], in_folder: bool = False) -> None:
+def _check_file(
+    path: Path, check: Check, results: list[Result], failures: list[str], in_folder: bool = False
+) -> None:
     try:
         workflows = load(path)
     except (OSError, WorkflowError) as error:
@@ -60,4 +85,4 @@ def _check_file(path: Path, results: list[Result], failures: list[str], in_folde
             failures.append(f"{path}: {error}")
         return
     in_list = len(workflows) > 1
-    results.extend(Result(path, workflow.name, run_rules(workflow), in_list) for workflow in workflows)
+    results.extend(Result(path, workflow.name, check(workflow), in_list) for workflow in workflows)

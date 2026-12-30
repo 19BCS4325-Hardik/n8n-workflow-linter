@@ -112,3 +112,38 @@ def test_unknown_format_is_rejected(capsys):
         main(["--format", "xml", "a.json"])
     assert caught.value.code == 2
     assert "invalid choice" in capsys.readouterr().err
+
+
+def rules_found(capsys, *args):
+    main(["--format", "json", *args, str(FIXTURES / "problems.json")])
+    return {problem["rule"] for problem in json.loads(capsys.readouterr().out)}
+
+
+def test_select_and_ignore_choose_the_rules(capsys):
+    everything = rules_found(capsys)
+    assert {"disconnected-node", "hardcoded-secret", "http-no-retry"} <= everything
+    assert rules_found(capsys, "--select", "disconnected-node, http-no-retry") == {"disconnected-node", "http-no-retry"}
+    assert rules_found(capsys, "--ignore", "hardcoded-secret") == everything - {"hardcoded-secret"}
+    repeated = ("--ignore", "hardcoded-secret", "--ignore", "http-no-retry")
+    assert rules_found(capsys, *repeated) == everything - {"hardcoded-secret", "http-no-retry"}
+    both = ("--select", "disconnected-node,http-no-retry", "--ignore", "http-no-retry")
+    assert rules_found(capsys, *both) == {"disconnected-node"}
+
+
+def test_ignored_errors_do_not_fail_the_check():
+    assert main(["--ignore", "hardcoded-secret", str(FIXTURES / "problems.json")]) == 0
+
+
+@pytest.mark.parametrize(
+    ("args", "message"),
+    [
+        (["--select", "no-such-rule"], 'unknown rule "no-such-rule"'),
+        (["--ignore", ""], 'unknown rule ""'),
+        (["--select", "no-trigger", "--ignore", "no-trigger"], "no rules left to check"),
+    ],
+)
+def test_wrong_rule_choice_is_rejected(capsys, args, message):
+    with pytest.raises(SystemExit) as caught:
+        main([*args, "a.json"])
+    assert caught.value.code == 2
+    assert message in capsys.readouterr().err
