@@ -2,7 +2,8 @@
 
 from __future__ import annotations
 
-from collections.abc import Collection
+from collections.abc import Collection, Mapping
+from dataclasses import replace
 
 from n8n_linter.issue import Issue
 from n8n_linter.rules.disabled import disabled_node
@@ -40,5 +41,9 @@ RULES = {
 }
 
 
-def run_rules(workflow: Workflow, rules: Collection[str] = tuple(RULES)) -> list[Issue]:
-    return [issue for name, rule in RULES.items() if name in rules for issue in rule(workflow)]
+def run_rules(
+    workflow: Workflow, rules: Collection[str] = tuple(RULES), severities: Mapping[str, str] | None = None
+) -> list[Issue]:
+    """Runs the chosen rules. severities replaces the normal severity of the rules it names."""
+    issues = [issue for name, rule in RULES.items() if name in rules for issue in rule(workflow)]
+    return [replace(issue, severity=(severities or {}).get(issue.rule, issue.severity)) for issue in issues]

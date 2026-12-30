@@ -147,3 +147,33 @@ def test_wrong_rule_choice_is_rejected(capsys, args, message):
         main([*args, "a.json"])
     assert caught.value.code == 2
     assert message in capsys.readouterr().err
+
+
+def use_settings(folder, monkeypatch, text):
+    write(folder / ".n8nlint.json", text)
+    monkeypatch.chdir(folder)
+
+
+def test_settings_file_ignores_rules(tmp_path, monkeypatch, capsys):
+    everything = rules_found(capsys)
+    use_settings(tmp_path, monkeypatch, '{"ignore": ["hardcoded-secret"]}')
+    assert rules_found(capsys) == everything - {"hardcoded-secret"}
+    assert rules_found(capsys, "--ignore", "http-no-retry") == everything - {"hardcoded-secret", "http-no-retry"}
+    assert rules_found(capsys, "--select", "hardcoded-secret") == {"hardcoded-secret"}
+
+
+def test_settings_file_changes_severities_and_the_exit_code(tmp_path, monkeypatch, capsys):
+    path = str(FIXTURES / "problems.json")
+    use_settings(tmp_path, monkeypatch, '{"severity": {"hardcoded-secret": "warning"}}')
+    assert main([path]) == 0
+    assert 'warning: "Send to CRM" has a hardcoded value' in capsys.readouterr().out
+    use_settings(tmp_path, monkeypatch, '{"severity": {"disconnected-node": "error"}}')
+    assert main(["--select", "disconnected-node", path]) == 1
+
+
+def test_wrong_settings_file_exits_with_2(tmp_path, monkeypatch, capsys):
+    use_settings(tmp_path, monkeypatch, '{"ignore": ["no-such-rule"]}')
+    assert main([str(FIXTURES / "problems.json")]) == 2
+    output = capsys.readouterr()
+    assert output.out == ""
+    assert '.n8nlint.json: unknown rule "no-such-rule"' in output.err

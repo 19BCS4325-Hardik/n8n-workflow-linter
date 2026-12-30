@@ -11,13 +11,14 @@ from n8n_linter.files import json_files
 from n8n_linter.issue import Issue
 from n8n_linter.report import FORMATS, Result
 from n8n_linter.rules import RULES, run_rules
+from n8n_linter.settings import SettingsError, load_settings
 from n8n_linter.workflow import NotAWorkflow, Workflow, WorkflowError, load
 
 Check = Callable[[Workflow], list[Issue]]
 
 
 def main(argv: list[str] | None = None) -> int:
-    """Returns 0 if no errors were found, 1 if there were, 2 if a file couldn't be read."""
+    """Returns 0 if no errors were found, 1 if there were, 2 if a file couldn't be read or used."""
     parser = argparse.ArgumentParser(prog="n8n-lint", description="Check exported n8n workflows.")
     parser.add_argument("paths", nargs="+", type=Path, help="workflow JSON files, or folders to search for them")
     parser.add_argument("--format", choices=FORMATS, default="text", help="how to show the results (default: text)")
@@ -30,11 +31,16 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--version", action="version", version=__version__)
     args = parser.parse_args(argv)
 
-    rules = set(args.select or RULES) - set(args.ignore or ())
+    try:
+        settings = load_settings(Path())
+    except SettingsError as error:
+        print(error, file=sys.stderr)
+        return 2
+    rules = _choose_rules(args.select, args.ignore, settings.ignore)
     if not rules:
         parser.error("no rules left to check")
 
-    results, failures = _check_paths(args.paths, partial(run_rules, rules=rules))
+    results, failures = _check_paths(args.paths, partial(run_rules, rules=rules, severities=settings.severity))
     output = FORMATS[args.format](results)
     if output:
         print(output)
@@ -52,6 +58,12 @@ def _rule_names(text: str) -> list[str]:
         if name not in RULES:
             raise argparse.ArgumentTypeError(f'unknown rule "{name}" (choose from {", ".join(RULES)})')
     return names
+
+
+def _choose_rules(select: list[str] | None, ignore: list[str] | None, ignored_in_file: tuple[str, ...]) -> set[str]:
+    """Naming a rule in --select turns it on, even if the settings file ignores it."""
+    chosen = set(select) if select else set(RULES) - set(ignored_in_file)
+    return chosen - set(ignore or ())
 
 
 def _check_paths(paths: list[Path], check: Check) -> tuple[list[Result], list[str]]:

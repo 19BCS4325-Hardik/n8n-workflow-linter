@@ -23,7 +23,7 @@
 - [x] Accept exports that hold a list of workflows
 - [x] `--format json`
 - [x] `--select` and `--ignore` to choose rules
-- [ ] Settings file (`.n8nlint.json`) for ignored rules and severities
+- [x] Settings file (`.n8nlint.json`) for ignored rules and severities
 - [ ] `--strict` to fail on warnings too
 - [ ] Summary line with the number of errors and warnings
 - [ ] `--list-rules` with a short description of each rule

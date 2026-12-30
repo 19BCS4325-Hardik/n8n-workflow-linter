@@ -45,7 +45,7 @@ all.json (Daily report): no problems found
 
 In a folder, JSON files that aren't workflows are skipped, and so are hidden files, hidden folders and `node_modules`. A file with broken JSON is still reported.
 
-The exit code is 0 if there are no errors, 1 if there are, and 2 if a file can't be read or a folder has no workflows. Warnings alone don't fail the check.
+The exit code is 0 if there are no errors, 1 if there are, and 2 if a file can't be read, a folder has no workflows, or an option or the settings file is wrong. Warnings alone don't fail the check.
 
 ### Choosing rules
 
@@ -57,6 +57,24 @@ n8n-lint --ignore no-error-workflow workflows/
 ```
 
 If you use both, `--ignore` is applied after `--select`. A name that isn't a rule is an error, so a typo can't turn a check off without you noticing.
+
+### Settings file
+
+To keep your choices, put a file named `.n8nlint.json` in the folder where you run `n8n-lint`:
+
+```json
+{
+  "ignore": ["default-node-name"],
+  "severity": {
+    "no-error-workflow": "error",
+    "missing-target": "warning"
+  }
+}
+```
+
+`ignore` leaves rules out. `severity` turns a rule's problems into an `error` or a `warning`, which also decides whether they fail the check. Both are optional.
+
+`--ignore` adds to the rules ignored in the file. `--select` replaces that list, so you can still run an ignored rule by naming it. Severities from the file always apply.
 
 ### JSON output
 
