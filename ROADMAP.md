@@ -27,7 +27,7 @@
 - [x] `--strict` to fail on warnings too
 - [x] Summary line with the number of errors and warnings
 - [x] `--list-rules` with a short description of each rule
-- [ ] `--format github` to show problems as GitHub annotations
+- [x] `--format github` to show problems as GitHub annotations
 
 ## Release
 

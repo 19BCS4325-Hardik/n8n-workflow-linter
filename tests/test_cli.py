@@ -126,6 +126,27 @@ def test_json_format_is_valid_without_problems_or_with_broken_files(tmp_path, ca
     assert "broken.json: not valid JSON" in output.err
 
 
+def test_github_format_prints_annotations(capsys):
+    path = FIXTURES / "problems.json"
+    assert main(["--format", "github", str(path)]) == 1
+    lines = capsys.readouterr().out.splitlines()
+    file = path.as_posix()
+    assert f'::warning file={file},title=disconnected-node::"Old filter" is not connected to anything' in lines
+    assert any(line.startswith(f"::error file={file},title=hardcoded-secret::") for line in lines)
+    assert lines[-1] == "1 error, 4 warnings in 1 workflow"
+
+
+def test_github_format_without_problems_or_with_broken_files(tmp_path, capsys):
+    write(tmp_path / "clean.json")
+    assert main(["--format", "github", str(tmp_path / "clean.json")]) == 0
+    assert capsys.readouterr().out == "0 errors, 0 warnings in 1 workflow\n"
+    write(tmp_path / "broken.json", "{")
+    assert main(["--format", "github", str(tmp_path / "broken.json")]) == 2
+    output = capsys.readouterr()
+    assert output.out == ""
+    assert "broken.json: not valid JSON" in output.err
+
+
 def test_unknown_format_is_rejected(capsys):
     with pytest.raises(SystemExit) as caught:
         main(["--format", "xml", "a.json"])

@@ -1,4 +1,4 @@
-"""Turns the results into text or JSON."""
+"""Turns the results into text, JSON or GitHub annotations."""
 
 from __future__ import annotations
 
@@ -41,11 +41,11 @@ def _text_lines(result: Result) -> list[str]:
     label = f"{result.path} ({result.workflow})" if result.in_list else str(result.path)
     if not result.issues:
         return [f"{label}: no problems found"]
-    lines = []
-    for issue in result.issues:
-        where = f'"{issue.node}" ' if issue.node else ""
-        lines.append(f"{label}: {issue.severity}: {where}{issue.message} [{issue.rule}]")
-    return lines
+    return [f"{label}: {issue.severity}: {_describe(issue)} [{issue.rule}]" for issue in result.issues]
+
+
+def _describe(issue: Issue) -> str:
+    return f'"{issue.node}" {issue.message}' if issue.node else issue.message
 
 
 def as_json(results: list[Result]) -> str:
@@ -65,4 +65,30 @@ def as_json(results: list[Result]) -> str:
     return json.dumps(problems, indent=2)
 
 
-FORMATS = {"text": as_text, "json": as_json}
+def as_github(results: list[Result]) -> str:
+    """Commands that GitHub Actions reads from the log and shows as annotations on the files."""
+    if not results:
+        return ""
+    lines = [_annotation(result, issue) for result in results for issue in result.issues]
+    return "\n".join([*lines, _summary(results)])
+
+
+def _annotation(result: Result, issue: Issue) -> str:
+    # The severities have the same names as GitHub's commands.
+    file = _escape_property(result.path.as_posix())
+    workflow = f"{result.workflow}: " if result.in_list else ""
+    message = _escape(f"{workflow}{_describe(issue)}")
+    return f"::{issue.severity} file={file},title={_escape_property(issue.rule)}::{message}"
+
+
+def _escape(text: str) -> str:
+    """A line break would end the command early. "%" goes first, so the other codes aren't escaped again."""
+    return text.replace("%", "%25").replace("\r", "%0D").replace("\n", "%0A")
+
+
+def _escape_property(text: str) -> str:
+    """Colons and commas separate the parts of a command, so they can't appear inside one."""
+    return _escape(text).replace(":", "%3A").replace(",", "%2C")
+
+
+FORMATS = {"text": as_text, "json": as_json, "github": as_github}

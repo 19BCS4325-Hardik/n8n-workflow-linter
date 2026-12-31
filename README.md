@@ -109,6 +109,32 @@ $ n8n-lint --format json lead-sync.json
 
 `node` is `null` when the problem is about the whole workflow. Files that can't be read are reported on stderr, so check for exit code 2 as well.
 
+### GitHub Actions
+
+Use `--format github` to show each problem as an annotation on the workflow file, in the run and in pull requests. For example, in `.github/workflows/n8n-lint.yml`, if your workflows are in a folder named `workflows`:
+
+```yaml
+name: Check n8n workflows
+
+on: [push, pull_request]
+
+permissions:
+  contents: read
+
+jobs:
+  lint:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - run: pip install git+https://github.com/19BCS4325-Hardik/n8n-workflow-linter.git
+      - run: n8n-lint --format github workflows/
+```
+
+Run it from the top folder of the repository, so that GitHub can match the file names. Annotations belong to the whole file, not to a line. GitHub limits how many it shows for each step, but the log always has all of them. Files that can't be read are only reported in the log.
+
 ## Rules
 
 | Rule | Severity | Finds |
