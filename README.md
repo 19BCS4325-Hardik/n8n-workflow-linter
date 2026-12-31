@@ -9,6 +9,7 @@ lead-sync.json: error: "Send to CRM" has a hardcoded value in "X-Api-Key" [hardc
 lead-sync.json: warning: no error workflow is set, so failed runs can go unnoticed [no-error-workflow]
 lead-sync.json: warning: "Send to CRM" doesn't retry when the request fails [http-no-retry]
 lead-sync.json: warning: "Webhook" accepts requests from anyone, without authentication [webhook-no-auth]
+1 error, 4 warnings in 1 workflow
 ```
 
 ## Install
@@ -41,9 +42,12 @@ Exports from n8n's own command line work too. `n8n export:workflow --all --outpu
 $ n8n-lint all.json
 all.json (Lead sync): warning: "Old filter" is not connected to anything [disconnected-node]
 all.json (Daily report): no problems found
+0 errors, 1 warning in 2 workflows
 ```
 
 In a folder, JSON files that aren't workflows are skipped, and so are hidden files, hidden folders and `node_modules`. A file with broken JSON is still reported.
+
+The last line counts the errors and warnings in all the workflows that could be checked.
 
 The exit code is 0 if there are no errors, 1 if there are, and 2 if a file can't be read, a folder has no workflows, or an option or the settings file is wrong. Warnings alone don't fail the check, unless you add `--strict`:
 

@@ -3,10 +3,11 @@
 from __future__ import annotations
 
 import json
+from collections import Counter
 from dataclasses import dataclass
 from pathlib import Path
 
-from n8n_linter.issue import Issue
+from n8n_linter.issue import SEVERITIES, Issue
 
 
 @dataclass(frozen=True)
@@ -20,7 +21,20 @@ class Result:
 
 
 def as_text(results: list[Result]) -> str:
-    return "\n".join(line for result in results for line in _text_lines(result))
+    if not results:
+        return ""
+    lines = [line for result in results for line in _text_lines(result)]
+    return "\n".join([*lines, _summary(results)])
+
+
+def _summary(results: list[Result]) -> str:
+    counts = Counter(issue.severity for result in results for issue in result.issues)
+    problems = ", ".join(_count(counts[severity], severity) for severity in SEVERITIES)
+    return f"{problems} in {_count(len(results), 'workflow')}"
+
+
+def _count(number: int, noun: str) -> str:
+    return f"{number} {noun}" if number == 1 else f"{number} {noun}s"
 
 
 def _text_lines(result: Result) -> list[str]:

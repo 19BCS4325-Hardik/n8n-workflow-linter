@@ -39,7 +39,10 @@ def test_folder_is_searched_for_workflows(tmp_path, capsys):
     assert main([str(tmp_path)]) == 0
     output = capsys.readouterr()
     expected = [tmp_path / "a.JSON", tmp_path / "b.json", tmp_path / "team" / "c.json"]
-    assert output.out.splitlines() == [f"{path}: no problems found" for path in expected]
+    assert output.out.splitlines() == [
+        *(f"{path}: no problems found" for path in expected),
+        "0 errors, 0 warnings in 3 workflows",
+    ]
     assert output.err == ""
 
 
@@ -71,14 +74,29 @@ def test_every_workflow_in_a_list_is_checked(tmp_path, capsys):
     assert main([str(path)]) == 1
     lines = capsys.readouterr().out.splitlines()
     assert lines[0] == f"{path} (Clean): no problems found"
-    assert len(lines) > 1 and all(line.startswith(f"{path} (Lead sync): ") for line in lines[1:])
+    assert len(lines) > 2 and all(line.startswith(f"{path} (Lead sync): ") for line in lines[1:-1])
+    assert lines[-1].endswith(" in 2 workflows")
 
 
 def test_list_with_one_workflow_looks_like_a_single_file(tmp_path, capsys):
     path = tmp_path / "one.json"
     write(path, '[{"name": "Clean", "nodes": []}]')
     assert main([str(path)]) == 0
-    assert capsys.readouterr().out == f"{path}: no problems found\n"
+    assert capsys.readouterr().out == f"{path}: no problems found\n0 errors, 0 warnings in 1 workflow\n"
+
+
+def test_summary_counts_errors_and_warnings(capsys):
+    path = str(FIXTURES / "problems.json")
+    main([path])
+    assert capsys.readouterr().out.splitlines()[-1] == "1 error, 4 warnings in 1 workflow"
+    main(["--ignore", "hardcoded-secret", path, path])
+    assert capsys.readouterr().out.splitlines()[-1] == "0 errors, 8 warnings in 2 workflows"
+
+
+def test_no_summary_when_nothing_could_be_checked(tmp_path, capsys):
+    write(tmp_path / "broken.json", "{")
+    assert main([str(tmp_path)]) == 2
+    assert capsys.readouterr().out == ""
 
 
 def test_json_format_lists_every_problem(capsys):
