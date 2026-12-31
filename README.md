@@ -45,7 +45,13 @@ all.json (Daily report): no problems found
 
 In a folder, JSON files that aren't workflows are skipped, and so are hidden files, hidden folders and `node_modules`. A file with broken JSON is still reported.
 
-The exit code is 0 if there are no errors, 1 if there are, and 2 if a file can't be read, a folder has no workflows, or an option or the settings file is wrong. Warnings alone don't fail the check.
+The exit code is 0 if there are no errors, 1 if there are, and 2 if a file can't be read, a folder has no workflows, or an option or the settings file is wrong. Warnings alone don't fail the check, unless you add `--strict`:
+
+```sh
+n8n-lint --strict workflows/
+```
+
+This only changes the exit code. Warnings are still shown as warnings.
 
 ### Choosing rules
 

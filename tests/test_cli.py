@@ -171,6 +171,23 @@ def test_settings_file_changes_severities_and_the_exit_code(tmp_path, monkeypatc
     assert main(["--select", "disconnected-node", path]) == 1
 
 
+def test_strict_fails_on_warnings(tmp_path, capsys):
+    warnings_only = ["--select", "disconnected-node", str(FIXTURES / "problems.json")]
+    assert main(warnings_only) == 0
+    normal_output = capsys.readouterr().out
+    assert main(["--strict", *warnings_only]) == 1
+    assert capsys.readouterr().out == normal_output
+    write(tmp_path / "clean.json")
+    assert main(["--strict", str(tmp_path)]) == 0
+    write(tmp_path / "broken.json", "{")
+    assert main(["--strict", *warnings_only, str(tmp_path)]) == 2
+
+
+def test_strict_leaves_out_ignored_warnings():
+    path = str(FIXTURES / "problems.json")
+    assert main(["--strict", "--select", "disconnected-node,no-trigger", "--ignore", "disconnected-node", path]) == 0
+
+
 def test_wrong_settings_file_exits_with_2(tmp_path, monkeypatch, capsys):
     use_settings(tmp_path, monkeypatch, '{"ignore": ["no-such-rule"]}')
     assert main([str(FIXTURES / "problems.json")]) == 2

@@ -18,7 +18,7 @@ Check = Callable[[Workflow], list[Issue]]
 
 
 def main(argv: list[str] | None = None) -> int:
-    """Returns 0 if no errors were found, 1 if there were, 2 if a file couldn't be read or used."""
+    """Returns 0 if the check passed, 1 if it found errors, 2 if a file couldn't be read or used."""
     parser = argparse.ArgumentParser(prog="n8n-lint", description="Check exported n8n workflows.")
     parser.add_argument("paths", nargs="+", type=Path, help="workflow JSON files, or folders to search for them")
     parser.add_argument("--format", choices=FORMATS, default="text", help="how to show the results (default: text)")
@@ -28,6 +28,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument(
         "--ignore", action="extend", type=_rule_names, metavar="RULES", help="leave out these rules, separated by commas"
     )
+    parser.add_argument("--strict", action="store_true", help="fail on warnings too, not only on errors")
     parser.add_argument("--version", action="version", version=__version__)
     args = parser.parse_args(argv)
 
@@ -49,7 +50,11 @@ def main(argv: list[str] | None = None) -> int:
         print(failure, file=sys.stderr)
     if failures:
         return 2
-    return 1 if any(i.severity == "error" for r in results for i in r.issues) else 0
+    return 1 if _has_failing_issue(results, args.strict) else 0
+
+
+def _has_failing_issue(results: list[Result], strict: bool) -> bool:
+    return any(strict or issue.severity == "error" for result in results for issue in result.issues)
 
 
 def _rule_names(text: str) -> list[str]:
