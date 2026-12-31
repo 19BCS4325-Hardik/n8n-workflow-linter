@@ -40,6 +40,24 @@ RULES = {
     "pinned-data": pinned_data,
 }
 
+# Shown by --list-rules. Every rule needs one.
+DESCRIPTIONS = {
+    "disconnected-node": "A node that isn't connected to anything",
+    "hardcoded-secret": "A password, key or token typed into a node",
+    "duplicate-node-name": "Two or more nodes with the same name",
+    "missing-target": "A connection to a node that doesn't exist",
+    "no-trigger": "A workflow with no active trigger node",
+    "no-error-workflow": "No error workflow in the settings",
+    "http-no-retry": "An HTTP Request node that doesn't retry when it fails",
+    "insecure-url": "An http:// address that isn't local",
+    "webhook-no-auth": "A webhook without authentication",
+    "disabled-node": "A disabled node left in the workflow",
+    "default-node-name": 'A numbered default name like "HTTP Request1"',
+    "unreachable-node": "A connected node that no active trigger leads to",
+    "unknown-node-reference": "An expression that uses a node that doesn't exist",
+    "pinned-data": "A node with test data still pinned",
+}
+
 
 def run_rules(
     workflow: Workflow, rules: Collection[str] = tuple(RULES), severities: Mapping[str, str] | None = None

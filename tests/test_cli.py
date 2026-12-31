@@ -4,6 +4,7 @@ from pathlib import Path
 import pytest
 
 from n8n_linter.cli import main
+from n8n_linter.rules import DESCRIPTIONS, RULES
 
 FIXTURES = Path(__file__).parent / "fixtures"
 
@@ -165,6 +166,20 @@ def test_wrong_rule_choice_is_rejected(capsys, args, message):
         main([*args, "a.json"])
     assert caught.value.code == 2
     assert message in capsys.readouterr().err
+
+
+def test_list_rules_needs_no_path(capsys):
+    with pytest.raises(SystemExit) as caught:
+        main(["--list-rules"])
+    assert caught.value.code == 0
+    lines = capsys.readouterr().out.splitlines()
+    assert [line.split()[0] for line in lines] == list(RULES)
+    assert lines[0] == "disconnected-node       A node that isn't connected to anything"
+
+
+def test_every_rule_has_a_description():
+    assert list(DESCRIPTIONS) == list(RULES)
+    assert all(DESCRIPTIONS.values())
 
 
 def use_settings(folder, monkeypatch, text):

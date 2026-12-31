@@ -10,7 +10,7 @@ from n8n_linter import __version__
 from n8n_linter.files import json_files
 from n8n_linter.issue import Issue
 from n8n_linter.report import FORMATS, Result
-from n8n_linter.rules import RULES, run_rules
+from n8n_linter.rules import DESCRIPTIONS, RULES, run_rules
 from n8n_linter.settings import SettingsError, load_settings
 from n8n_linter.workflow import NotAWorkflow, Workflow, WorkflowError, load
 
@@ -29,6 +29,7 @@ def main(argv: list[str] | None = None) -> int:
         "--ignore", action="extend", type=_rule_names, metavar="RULES", help="leave out these rules, separated by commas"
     )
     parser.add_argument("--strict", action="store_true", help="fail on warnings too, not only on errors")
+    parser.add_argument("--list-rules", action=_ListRules, help="show every rule with a short description and exit")
     parser.add_argument("--version", action="version", version=__version__)
     args = parser.parse_args(argv)
 
@@ -51,6 +52,19 @@ def main(argv: list[str] | None = None) -> int:
     if failures:
         return 2
     return 1 if _has_failing_issue(results, args.strict) else 0
+
+
+class _ListRules(argparse.Action):
+    """Prints the rules and exits while the options are still being read, so no path is needed."""
+
+    def __init__(self, option_strings: list[str], dest: str, help: str | None = None) -> None:
+        super().__init__(option_strings, dest, nargs=0, help=help)
+
+    def __call__(self, parser: argparse.ArgumentParser, *_: object) -> None:
+        width = max(map(len, RULES))
+        for name in RULES:
+            print(f"{name:{width}}  {DESCRIPTIONS[name]}")
+        parser.exit()
 
 
 def _has_failing_issue(results: list[Result], strict: bool) -> bool:

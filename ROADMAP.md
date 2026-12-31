@@ -26,7 +26,7 @@
 - [x] Settings file (`.n8nlint.json`) for ignored rules and severities
 - [x] `--strict` to fail on warnings too
 - [x] Summary line with the number of errors and warnings
-- [ ] `--list-rules` with a short description of each rule
+- [x] `--list-rules` with a short description of each rule
 - [ ] `--format github` to show problems as GitHub annotations
 
 ## Release

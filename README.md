@@ -66,6 +66,8 @@ n8n-lint --select hardcoded-secret,pinned-data my-workflow.json
 n8n-lint --ignore no-error-workflow workflows/
 ```
 
+`n8n-lint --list-rules` shows every rule name with a short description.
+
 If you use both, `--ignore` is applied after `--select`. A name that isn't a rule is an error, so a typo can't turn a check off without you noticing.
 
 ### Settings file
