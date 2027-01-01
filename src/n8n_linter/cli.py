@@ -29,6 +29,9 @@ def main(argv: list[str] | None = None) -> int:
         "--ignore", action="extend", type=_rule_names, metavar="RULES", help="leave out these rules, separated by commas"
     )
     parser.add_argument("--strict", action="store_true", help="fail on warnings too, not only on errors")
+    parser.add_argument(
+        "--skip-other-json", action="store_true", help="skip JSON files that aren't workflows, even if named directly"
+    )
     parser.add_argument("--list-rules", action=_ListRules, help="show every rule with a short description and exit")
     parser.add_argument("--version", action="version", version=__version__)
     args = parser.parse_args(argv)
@@ -42,7 +45,8 @@ def main(argv: list[str] | None = None) -> int:
     if not rules:
         parser.error("no rules left to check")
 
-    results, failures = _check_paths(args.paths, partial(run_rules, rules=rules, severities=settings.severity))
+    check = partial(run_rules, rules=rules, severities=settings.severity)
+    results, failures = _check_paths(args.paths, check, args.skip_other_json)
     output = FORMATS[args.format](results)
     if output:
         print(output)
@@ -85,7 +89,7 @@ def _choose_rules(select: list[str] | None, ignore: list[str] | None, ignored_in
     return chosen - set(ignore or ())
 
 
-def _check_paths(paths: list[Path], check: Check) -> tuple[list[Result], list[str]]:
+def _check_paths(paths: list[Path], check: Check, skip_other_json: bool) -> tuple[list[Result], list[str]]:
     """The results, and a message for everything that couldn't be checked."""
     results: list[Result] = []
     failures: list[str] = []
@@ -93,26 +97,26 @@ def _check_paths(paths: list[Path], check: Check) -> tuple[list[Result], list[st
         if path.is_dir():
             _check_folder(path, check, results, failures)
         else:
-            _check_file(path, check, results, failures)
+            _check_file(path, check, results, failures, skip_other_json)
     return results, failures
 
 
 def _check_folder(folder: Path, check: Check, results: list[Result], failures: list[str]) -> None:
     before = len(results) + len(failures)
     for path in json_files(folder):
-        _check_file(path, check, results, failures, in_folder=True)
+        _check_file(path, check, results, failures, skip_other_json=True)
     if len(results) + len(failures) == before:
         failures.append(f"{folder}: no workflow files found")
 
 
 def _check_file(
-    path: Path, check: Check, results: list[Result], failures: list[str], in_folder: bool = False
+    path: Path, check: Check, results: list[Result], failures: list[str], skip_other_json: bool
 ) -> None:
     try:
         workflows = load(path)
     except (OSError, WorkflowError) as error:
         # Folders often hold other JSON, like package.json.
-        if not (in_folder and isinstance(error, NotAWorkflow)):
+        if not (skip_other_json and isinstance(error, NotAWorkflow)):
             failures.append(f"{path}: {error}")
         return
     in_list = len(workflows) > 1

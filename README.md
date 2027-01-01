@@ -47,7 +47,7 @@ all.json (Daily report): no problems found
 0 errors, 1 warning in 2 workflows
 ```
 
-In a folder, JSON files that aren't workflows are skipped, and so are hidden files, hidden folders and `node_modules`. A file with broken JSON is still reported.
+In a folder, JSON files that aren't workflows are skipped, and so are hidden files, hidden folders and `node_modules`. A file with broken JSON is still reported. With `--skip-other-json`, files you name directly are skipped in the same way, which helps when another tool picks the files.
 
 The last line counts the errors and warnings in all the workflows that could be checked.
 
@@ -136,6 +136,29 @@ jobs:
 ```
 
 Run it from the top folder of the repository, so that GitHub can match the file names. Annotations belong to the whole file, not to a line. GitHub limits how many it shows for each step, but the log always has all of them. Files that can't be read are only reported in the log.
+
+### pre-commit
+
+With [pre-commit](https://pre-commit.com), the linter checks the workflows you changed every time you commit, and stops the commit if it finds an error. Add this to `.pre-commit-config.yaml` in the repository that holds your workflows:
+
+```yaml
+repos:
+  - repo: https://github.com/19BCS4325-Hardik/n8n-workflow-linter
+    rev: main
+    hooks:
+      - id: n8n-lint
+```
+
+Then run:
+
+```sh
+pre-commit autoupdate --bleeding-edge
+pre-commit install
+```
+
+The first command replaces `main` with the newest commit, so that everyone who uses the repository runs the same version. Run it again when you want to update.
+
+The hook skips JSON files that aren't workflows. Options go in `args`, for example `args: [--strict]` to stop the commit on warnings too. A `.n8nlint.json` in the top folder of the repository is used as well.
 
 ## Rules
 

@@ -248,3 +248,25 @@ def test_wrong_settings_file_exits_with_2(tmp_path, monkeypatch, capsys):
     output = capsys.readouterr()
     assert output.out == ""
     assert '.n8nlint.json: unknown rule "no-such-rule"' in output.err
+
+
+def test_skip_other_json_skips_files_named_directly(tmp_path, capsys):
+    write(tmp_path / "package.json", "{}")
+    write(tmp_path / "clean.json")
+    paths = [str(tmp_path / "package.json"), str(tmp_path / "clean.json")]
+    assert main(["--skip-other-json", *paths]) == 0
+    output = capsys.readouterr()
+    assert output.out.splitlines() == [f"{paths[1]}: no problems found", "0 errors, 0 warnings in 1 workflow"]
+    assert output.err == ""
+
+
+def test_skip_other_json_prints_nothing_if_no_file_is_a_workflow(tmp_path, capsys):
+    write(tmp_path / "package.json", "{}")
+    assert main(["--skip-other-json", str(tmp_path / "package.json")]) == 0
+    assert capsys.readouterr() == ("", "")
+
+
+@pytest.mark.parametrize("text", ["{", '{"nodes": [{}]}'])
+def test_skip_other_json_still_reports_broken_files(text, tmp_path):
+    write(tmp_path / "broken.json", text)
+    assert main(["--skip-other-json", str(tmp_path / "broken.json")]) == 2

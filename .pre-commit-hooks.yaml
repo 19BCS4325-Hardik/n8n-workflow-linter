@@ -1,0 +1,9 @@
+- id: n8n-lint
+  name: n8n-lint
+  description: Finds common problems in exported n8n workflows
+  # The option is part of entry, not args, so that setting args in a project doesn't remove it.
+  entry: n8n-lint --skip-other-json
+  language: python
+  types: [json]
+  # One run at a time, so there is one summary line.
+  require_serial: true

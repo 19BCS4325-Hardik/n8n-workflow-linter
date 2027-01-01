@@ -33,5 +33,5 @@
 
 - [x] One documentation page per rule, with a bad and a good example
 - [x] Example workflows in `examples/`
-- [ ] pre-commit hook
+- [x] pre-commit hook
 - [ ] Changelog and version 1.0.0
