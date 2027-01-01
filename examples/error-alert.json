@@ -1,0 +1,59 @@
+{
+  "name": "Error alert",
+  "nodes": [
+    {
+      "parameters": {},
+      "id": "147d11dd-fb12-57c3-8842-2582e1f55dc2",
+      "name": "When a workflow fails",
+      "type": "n8n-nodes-base.errorTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "fromEmail": "support@example.com",
+        "toEmail": "team@example.com",
+        "subject": "={{ $json.workflow.name }} failed",
+        "emailFormat": "text",
+        "text": "={{ $json.execution.error.message }}\n\n{{ $json.execution.url }}",
+        "options": {}
+      },
+      "id": "4fbfdace-a3f1-5b28-a451-f923249e105e",
+      "name": "Email the team",
+      "type": "n8n-nodes-base.emailSend",
+      "typeVersion": 2.1,
+      "position": [
+        220,
+        0
+      ],
+      "credentials": {
+        "smtp": {
+          "id": "2",
+          "name": "Support mailbox"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "When a workflow fails": {
+      "main": [
+        [
+          {
+            "node": "Email the team",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "tags": []
+}

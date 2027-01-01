@@ -32,6 +32,6 @@
 ## Release
 
 - [x] One documentation page per rule, with a bad and a good example
-- [ ] Example workflows in `examples/`
+- [x] Example workflows in `examples/`
 - [ ] pre-commit hook
 - [ ] Changelog and version 1.0.0

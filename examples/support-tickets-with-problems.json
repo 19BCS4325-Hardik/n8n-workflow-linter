@@ -1,0 +1,219 @@
+{
+  "name": "Support tickets (with problems)",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "new-ticket",
+        "options": {}
+      },
+      "id": "bd6d2db7-a976-5215-a680-657d324723ee",
+      "name": "New ticket",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        0,
+        0
+      ],
+      "webhookId": "73be793c-a7fd-5336-9162-17b348790221"
+    },
+    {
+      "parameters": {
+        "url": "=http://crm.example.com/customers/{{ $json.body.customerId }}",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "X-Api-Key",
+              "value": "example-not-a-real-key"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "0b766d4e-048d-57be-b5c6-27f2ade73899",
+      "name": "HTTP Request1",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        220,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "f47f5bbc-cd91-54a3-92e3-0199ee265a1a",
+              "leftValue": "={{ $('New ticket').item.json.body.priority }}",
+              "rightValue": "urgent",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "d528f767-9c27-594a-b509-992ed78d3c10",
+      "name": "Is it urgent?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        440,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "fromEmail": "support@example.com",
+        "toEmail": "on-call@example.com",
+        "subject": "=Urgent ticket from {{ $('Look up customer').item.json.name }}",
+        "emailFormat": "text",
+        "text": "={{ $('New ticket').item.json.body.message }}",
+        "options": {}
+      },
+      "id": "e9d89951-8d17-5484-bcfe-fa9f9de3cdd2",
+      "name": "Email on-call",
+      "type": "n8n-nodes-base.emailSend",
+      "typeVersion": 2.1,
+      "position": [
+        660,
+        -100
+      ],
+      "credentials": {
+        "smtp": {
+          "id": "2",
+          "name": "Support mailbox"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "fromEmail": "support@example.com",
+        "toEmail": "me@example.com",
+        "subject": "=Urgent ticket from {{ $('HTTP Request1').item.json.name }}",
+        "emailFormat": "text",
+        "text": "={{ $('New ticket').item.json.body.message }}",
+        "options": {}
+      },
+      "id": "67895f2e-6fca-59f1-a033-0a5c7f47ab56",
+      "name": "Email me a copy",
+      "type": "n8n-nodes-base.emailSend",
+      "typeVersion": 2.1,
+      "position": [
+        660,
+        100
+      ],
+      "disabled": true,
+      "credentials": {
+        "smtp": {
+          "id": "2",
+          "name": "Support mailbox"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "f47f5bbc-cd91-54a3-92e3-0199ee265a1a",
+              "leftValue": "={{ $json.priority }}",
+              "rightValue": "urgent",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "54b8cb5d-9cb0-5125-8ca3-aa8c1714804a",
+      "name": "Old priority check",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        440,
+        260
+      ]
+    }
+  ],
+  "pinData": {
+    "New ticket": [
+      {
+        "json": {
+          "body": {
+            "customerId": "1042",
+            "priority": "urgent",
+            "message": "The checkout page is down"
+          }
+        }
+      }
+    ]
+  },
+  "connections": {
+    "New ticket": {
+      "main": [
+        [
+          {
+            "node": "HTTP Request1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HTTP Request1": {
+      "main": [
+        [
+          {
+            "node": "Is it urgent?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Is it urgent?": {
+      "main": [
+        [
+          {
+            "node": "Email on-call",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Email me a copy",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "tags": []
+}

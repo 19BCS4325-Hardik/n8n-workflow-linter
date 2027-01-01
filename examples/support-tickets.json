@@ -1,0 +1,151 @@
+{
+  "name": "Support tickets",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "new-ticket",
+        "options": {},
+        "authentication": "headerAuth"
+      },
+      "id": "bd6d2db7-a976-5215-a680-657d324723ee",
+      "name": "New ticket",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        0,
+        0
+      ],
+      "webhookId": "73be793c-a7fd-5336-9162-17b348790221",
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "3",
+          "name": "Ticket form key"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "url": "=https://crm.example.com/customers/{{ $json.body.customerId }}",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "options": {}
+      },
+      "id": "3bb386a6-9139-5df3-bc2a-44bf18cc6bda",
+      "name": "Look up customer",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        220,
+        0
+      ],
+      "retryOnFail": true,
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "1",
+          "name": "CRM key"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "f47f5bbc-cd91-54a3-92e3-0199ee265a1a",
+              "leftValue": "={{ $('New ticket').item.json.body.priority }}",
+              "rightValue": "urgent",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "d528f767-9c27-594a-b509-992ed78d3c10",
+      "name": "Is it urgent?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        440,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "fromEmail": "support@example.com",
+        "toEmail": "on-call@example.com",
+        "subject": "=Urgent ticket from {{ $('Look up customer').item.json.name }}",
+        "emailFormat": "text",
+        "text": "={{ $('New ticket').item.json.body.message }}",
+        "options": {}
+      },
+      "id": "e9d89951-8d17-5484-bcfe-fa9f9de3cdd2",
+      "name": "Email on-call",
+      "type": "n8n-nodes-base.emailSend",
+      "typeVersion": 2.1,
+      "position": [
+        660,
+        -100
+      ],
+      "credentials": {
+        "smtp": {
+          "id": "2",
+          "name": "Support mailbox"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "New ticket": {
+      "main": [
+        [
+          {
+            "node": "Look up customer",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Look up customer": {
+      "main": [
+        [
+          {
+            "node": "Is it urgent?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Is it urgent?": {
+      "main": [
+        [
+          {
+            "node": "Email on-call",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        []
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "errorWorkflow": "ErrorAlert000001"
+  },
+  "tags": []
+}

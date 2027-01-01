@@ -30,6 +30,8 @@ In n8n, open a workflow and choose **Download** from the menu. Then run:
 n8n-lint my-workflow.json
 ```
 
+No workflow at hand? The [`examples`](examples) folder has one with problems and a fixed version of it.
+
 You can pass several files, or a folder to check every workflow in it and its subfolders:
 
 ```sh
