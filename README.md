@@ -137,22 +137,24 @@ Run it from the top folder of the repository, so that GitHub can match the file 
 
 ## Rules
 
+Each rule has a page with a bad and a good example. The examples are short: a real export has more fields, like the position of each node.
+
 | Rule | Severity | Finds |
 | --- | --- | --- |
-| `disconnected-node` | warning | A node that isn't connected to anything |
-| `hardcoded-secret` | error | A password, key or token typed into a node |
-| `duplicate-node-name` | error | Two or more nodes with the same name |
-| `missing-target` | error | A connection to a node that doesn't exist |
-| `no-trigger` | warning | A workflow with no active trigger node, so nothing starts it |
-| `no-error-workflow` | warning | No error workflow in the settings, so failed runs can go unnoticed. Skipped for workflows that only run by hand |
-| `http-no-retry` | warning | An HTTP Request node with **Retry On Fail** turned off. Skipped for POST and PATCH, where a retry could create or change something twice |
-| `insecure-url` | warning | An `http://` address, which sends data unencrypted. Local addresses and proxy settings are fine |
-| `webhook-no-auth` | warning | A Webhook node with **Authentication** set to None. Skipped if the node has an IP allowlist |
-| `disabled-node` | warning | A disabled node left in the workflow. Remove it, or enable it if it should run |
-| `default-node-name` | warning | A numbered default name like "HTTP Request1". A single "HTTP Request" is fine. Default names of less common nodes can be missed |
-| `unreachable-node` | warning | A node that is connected, but that no active trigger leads to. Skipped if the workflow has no active trigger at all, which `no-trigger` reports |
-| `unknown-node-reference` | error | An expression or JavaScript code that uses a node that doesn't exist, like `$('Old name')`. Python code and names built from variables aren't checked |
-| `pinned-data` | warning | A node with test data still pinned. The data is part of the export, so anyone you share the file with can read it |
+| [`disconnected-node`](docs/rules/disconnected-node.md) | warning | A node that isn't connected to anything |
+| [`hardcoded-secret`](docs/rules/hardcoded-secret.md) | error | A password, key or token typed into a node |
+| [`duplicate-node-name`](docs/rules/duplicate-node-name.md) | error | Two or more nodes with the same name |
+| [`missing-target`](docs/rules/missing-target.md) | error | A connection to a node that doesn't exist |
+| [`no-trigger`](docs/rules/no-trigger.md) | warning | A workflow with no active trigger node, so nothing starts it |
+| [`no-error-workflow`](docs/rules/no-error-workflow.md) | warning | No error workflow in the settings, so failed runs can go unnoticed. Skipped for workflows that only run by hand |
+| [`http-no-retry`](docs/rules/http-no-retry.md) | warning | An HTTP Request node with **Retry On Fail** turned off. Skipped for POST and PATCH, where a retry could create or change something twice |
+| [`insecure-url`](docs/rules/insecure-url.md) | warning | An `http://` address, which sends data unencrypted. Local addresses and proxy settings are fine |
+| [`webhook-no-auth`](docs/rules/webhook-no-auth.md) | warning | A Webhook node with **Authentication** set to None. Skipped if the node has an IP allowlist |
+| [`disabled-node`](docs/rules/disabled-node.md) | warning | A disabled node left in the workflow. Remove it, or enable it if it should run |
+| [`default-node-name`](docs/rules/default-node-name.md) | warning | A numbered default name like "HTTP Request1". A single "HTTP Request" is fine. Default names of less common nodes can be missed |
+| [`unreachable-node`](docs/rules/unreachable-node.md) | warning | A node that is connected, but that no active trigger leads to. Skipped if the workflow has no active trigger at all, which `no-trigger` reports |
+| [`unknown-node-reference`](docs/rules/unknown-node-reference.md) | error | An expression or JavaScript code that uses a node that doesn't exist, like `$('Old name')`. Python code and names built from variables aren't checked |
+| [`pinned-data`](docs/rules/pinned-data.md) | warning | A node with test data still pinned. The data is part of the export, so anyone you share the file with can read it |
 
 More are planned in the [roadmap](ROADMAP.md).
 
