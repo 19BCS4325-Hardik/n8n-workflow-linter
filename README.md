@@ -181,7 +181,7 @@ Each rule has a page with a bad and a good example. The examples are short: a re
 | [`unknown-node-reference`](docs/rules/unknown-node-reference.md) | error | An expression or JavaScript code that uses a node that doesn't exist, like `$('Old name')`. Python code and names built from variables aren't checked |
 | [`pinned-data`](docs/rules/pinned-data.md) | warning | A node with test data still pinned. The data is part of the export, so anyone you share the file with can read it |
 
-More are planned in the [roadmap](ROADMAP.md).
+The [changelog](CHANGELOG.md) lists what each version added. `n8n-lint --version` shows the version you have.
 
 ## Development
 

@@ -33,7 +33,9 @@ def main(argv: list[str] | None = None) -> int:
         "--skip-other-json", action="store_true", help="skip JSON files that aren't workflows, even if named directly"
     )
     parser.add_argument("--list-rules", action=_ListRules, help="show every rule with a short description and exit")
-    parser.add_argument("--version", action="version", version=__version__)
+    parser.add_argument(
+        "--version", action="version", version=f"%(prog)s {__version__}", help="show the version and exit"
+    )
     args = parser.parse_args(argv)
 
     try:
